@@ -1,7 +1,6 @@
 #ifndef SLIPPI_UNIMPLEMENTED_H
 #define SLIPPI_UNIMPLEMENTED_H
 
-#include <stdint.h>
 #include <mex.h>
 
 // !!! WIP !!!
@@ -17,7 +16,7 @@ char *strcat(char *dest, const char *src) {
 }
 
 float copysignf(float x, float y) {
-    uint32_t ux, uy;
+    u32 ux, uy;
     memcpy(&ux, &x, sizeof(ux));
     memcpy(&uy, &y, sizeof(uy));
     ux = (ux & 0x7FFFFFFFU) | (uy & 0x80000000U);
