@@ -7,8 +7,8 @@
 
 // How to style code: https://stackoverflow.com/a/50489812/1249024
 
-#define CPD_LAST_INDEX 26   // Last index in char picker dialog JObj set
-#define CKIND_RANDOM 26     // Index of Random in char picker dialog
+#define CPD_RANDOM_INDEX (CKIND_GANONDORF + 1)
+#define CPD_LAST_INDEX CPD_RANDOM_INDEX
 
 typedef struct CharPickerDialog_State {
   Vec3 pos;

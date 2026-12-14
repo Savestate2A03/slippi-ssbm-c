@@ -163,8 +163,7 @@ void InitRankInfo(void) {
     return;
   }
 
-  // Send dolphin command to pull rank data. Only request a fetch when we transition from in-game / game setup.
-  // Previous minor version will be 0 only when transitioning from the menus, I think.
+  // Request latest rank data when returning from a game or game setup
   if (!isMenuTransition) {
     FetchRankInfo();
   }
@@ -374,15 +373,14 @@ static float InterpRating(float ratingOrdinal, float ratingChange) {
   return (ratingOrdinal - ratingChange) + (ratingChange * completion);
 }
 
-static int GetRatingChangeSFX(float ratingChange /* unused */) {
-  if (rankInfoResp->ratingChange > 0) {
+static int GetRatingChangeSFX(float ratingChange) {
+  if (ratingChange > 0) {
     return TICK_UP;
   }
-  if (rankInfoResp->ratingChange < 0) {
+  if (ratingChange < 0) {
     return TICK_DOWN;
-  } else {
-    return 0xD0;
   }
+  return 0xD0;
 }
 
 static int GetRankChangeSFX(RankTransition ranks) {

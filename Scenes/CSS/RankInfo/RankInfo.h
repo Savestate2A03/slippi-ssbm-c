@@ -29,19 +29,6 @@ typedef enum SlippiRank : u8 {
   RANK_COUNT
 } SlippiRank;
 
-// STRUCTS
-typedef struct RankInfo {
-  u8 visibility;
-  u8 status;
-  SlippiRank rank;
-  float ratingOrdinal;
-  u8 global;
-  u8 regional;
-  u32 ratingUpdateCount;
-  float ratingChange;
-  s8 rankChange;
-} RankInfo;
-
 enum RankVisibility {
   VISIBILITY_LOCAL,
   VISIBILITY_OPPONENT

@@ -57,18 +57,6 @@
 #define SLIPPI_CMD_GetPremadeText 0xE2
 
 // ################################################################################
-// # Matchmaking States
-// ################################################################################
-typedef enum MatchmakingConnectionState {
-  MM_STATE_IDLE,
-  MM_STATE_INITIALIZING,
-  MM_STATE_MATCHMAKING,
-  MM_STATE_OPPONENT_CONNECTING,
-  MM_STATE_CONNECTION_SUCCESS,
-  MM_STATE_ERROR_ENCOUNTERED
-} MatchmakingConnectionState;
-
-// ################################################################################
 // # Match State Response Buffer
 // ################################################################################
 

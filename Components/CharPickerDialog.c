@@ -6,8 +6,11 @@
 #include <mex.h>
 #include "CharStageIcon.h"
 
+#define CPD_COLUMNS 7
+#define CPD_LAST_ROW_START (CPD_LAST_INDEX - CPD_LAST_INDEX % CPD_COLUMNS)
+
 static void SelectRandomChar(CharPickerDialog *cpd) {
-  cpd->state.char_selection_idx = HSD_Randi(CPD_LAST_INDEX);
+  cpd->state.char_selection_idx = HSD_Randi(CPD_RANDOM_INDEX);
 }
 
 static void _SetPos(CharPickerDialog *cpd, Vec3 pos) {
@@ -34,7 +37,7 @@ static void _InputsThink(GOBJ *gobj) {
 
   if (downInputs & HSD_BUTTON_A) {
     SFX_PlayCommon(CommonSound_ACCEPT);  // Play "accept" sound
-    if (cpd->state.char_selection_idx == CKIND_RANDOM) {
+    if (cpd->state.char_selection_idx == CPD_RANDOM_INDEX) {
       // Select random char and reset color
       SelectRandomChar(cpd);
       cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, 0, 0);
@@ -61,10 +64,10 @@ static void _InputsThink(GOBJ *gobj) {
 
   if (scrollInputs & (HSD_BUTTON_RIGHT | HSD_BUTTON_DPAD_RIGHT)) {
     // Handle a right input
-    if (cpd->state.char_selection_idx >= CKIND_RANDOM) {
-      cpd->state.char_selection_idx = CKIND_YOUNGLINK;
-    } else if ((cpd->state.char_selection_idx + 1) % 7 == 0) {
-      cpd->state.char_selection_idx -= 6;
+    if (cpd->state.char_selection_idx >= CPD_LAST_INDEX) {
+      cpd->state.char_selection_idx = CPD_LAST_ROW_START;
+    } else if ((cpd->state.char_selection_idx + 1) % CPD_COLUMNS == 0) {
+      cpd->state.char_selection_idx -= CPD_COLUMNS - 1;
     } else {
       cpd->state.char_selection_idx++;
     }
@@ -74,10 +77,10 @@ static void _InputsThink(GOBJ *gobj) {
     SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
   } else if (scrollInputs & (HSD_BUTTON_LEFT | HSD_BUTTON_DPAD_LEFT)) {
     // Handle a left input
-    if (cpd->state.char_selection_idx == CKIND_YOUNGLINK) {
-      cpd->state.char_selection_idx = CKIND_RANDOM;
-    } else if (cpd->state.char_selection_idx % 7 == 0) {
-      cpd->state.char_selection_idx += 6;
+    if (cpd->state.char_selection_idx == CPD_LAST_ROW_START) {
+      cpd->state.char_selection_idx = CPD_LAST_INDEX;
+    } else if (cpd->state.char_selection_idx % CPD_COLUMNS == 0) {
+      cpd->state.char_selection_idx += CPD_COLUMNS - 1;
     } else {
       cpd->state.char_selection_idx--;
     }
@@ -87,25 +90,19 @@ static void _InputsThink(GOBJ *gobj) {
     SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
   } else if (scrollInputs & (HSD_BUTTON_DOWN | HSD_BUTTON_DPAD_DOWN)) {
     // Handle a down input
-    if (cpd->state.char_selection_idx % 7 >= 6 && cpd->state.char_selection_idx > CKIND_SHEIK) {
-      cpd->state.char_selection_idx -= 14;
-    } else if (cpd->state.char_selection_idx >= CKIND_YOUNGLINK) {
-      cpd->state.char_selection_idx -= 21;
-    } else {
-      cpd->state.char_selection_idx += 7;
-    }
+    const int next = cpd->state.char_selection_idx + CPD_COLUMNS;
+    cpd->state.char_selection_idx = next > CPD_LAST_INDEX ? next % CPD_COLUMNS : next;
 
     // Reset color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, 0, 0);
     SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
   } else if (scrollInputs & (HSD_BUTTON_UP | HSD_BUTTON_DPAD_UP)) {
-    // Handle a up input
-    if (cpd->state.char_selection_idx % 7 >= 5 && cpd->state.char_selection_idx <= CKIND_LINK) {
-      cpd->state.char_selection_idx += 21;
-    } else if (cpd->state.char_selection_idx <= CKIND_LINK) {
-      cpd->state.char_selection_idx += 21;
+    if (cpd->state.char_selection_idx < CPD_COLUMNS) {
+      // The last row ends at Random. Wrap to the last occupied slot in this column.
+      const int bottom = CPD_LAST_ROW_START + cpd->state.char_selection_idx;
+      cpd->state.char_selection_idx = bottom > CPD_LAST_INDEX ? bottom - CPD_COLUMNS : bottom;
     } else {
-      cpd->state.char_selection_idx -= 7;
+      cpd->state.char_selection_idx -= CPD_COLUMNS;
     }
 
     // Reset color
@@ -114,7 +111,7 @@ static void _InputsThink(GOBJ *gobj) {
   }
 
   // Update which icon shows up selected
-  for (int i = CKIND_FALCON; i <= CKIND_RANDOM; i++) {
+  for (int i = CKIND_FALCON; i <= CPD_LAST_INDEX; i++) {
     CSIcon_Select_State state = CSIcon_Select_State_NotSelected;
     u8 colorId = 0;
     if (i == cpd->state.char_selection_idx) {
@@ -123,7 +120,7 @@ static void _InputsThink(GOBJ *gobj) {
     }
 
     // Only show stock icons on characters
-    if (i < CKIND_RANDOM) {
+    if (i < CPD_RANDOM_INDEX) {
       CSIcon_SetStockIconVisibility(cpd->char_icons[i], i == cpd->state.char_selection_idx);
       StockIcon_SetIcon(cpd->char_icons[i]->stock_icon, i, colorId);
     }
@@ -145,10 +142,10 @@ CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallb
 
   // Connect CharStageIcons for each character to the dialog
   JOBJ *cur_joint = cpd->root_jobj->child->child->sibling->child;
-  for (int i = CKIND_FALCON; i <= CKIND_RANDOM; i++) {
+  for (int i = CKIND_FALCON; i <= CPD_LAST_INDEX; i++) {
     cpd->char_icons[i] = CSIcon_Init(gui);
     // Assign material to chars / random
-    const CSIcon_Material matIdx = i < CKIND_RANDOM ? CSIcon_ConvertCharToMat(i) : CSIcon_Material_Question;
+    const CSIcon_Material matIdx = i < CPD_RANDOM_INDEX ? CSIcon_ConvertCharToMat(i) : CSIcon_Material_Question;
     CSIcon_SetMaterial(cpd->char_icons[i], matIdx);
 
     // Attach icon to cur joint and move to next joint

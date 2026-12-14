@@ -65,7 +65,7 @@ bool IsOnCSSNameEntryScreen(void) {
  * @return
  */
 bool isConnected(void) {
-  return MSRB()->mm_state == MM_STATE_CONNECTION_SUCCESS;
+  return MSRB()->mm_state == ExiSlippi_MmState_CONNECTION_SUCCESS;
 }
 
 /**
