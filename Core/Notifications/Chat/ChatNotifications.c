@@ -15,10 +15,9 @@ static bool IsValidChatGroupId(int groupId);
 static bool IsSpecialChatMessageId(int messageId);
 static bool IsValidChatMessageId(int messageId);
 
-int ChatMessagesLocalCount = 0;
-int ChatMessagesRemoteCount = 0;
-
-GOBJ *_chatNotificationsGOBJ = NULL;
+static int ChatMessagesLocalCount = 0;
+static int ChatMessagesRemoteCount = 0;
+static GOBJ *_chatNotificationsGOBJ = NULL;
 
 static void FreeChatNotifications(void *ptr) {
     _chatNotificationsGOBJ = NULL;
@@ -131,7 +130,10 @@ void CreateAndAddChatMessage(SlpCSSDesc *slpCss, ExiSlippi_MatchState_Response *
             break;
     }
 
-    CreateAndAddNotificationMessage(slpCss, chatMessage);
+    if (!CreateAndAddNotificationMessage(slpCss, chatMessage)) {
+        DestroyNotificationMessage(chatMessage);
+        return;
+    }
     chatMessage->text = createText(chatMessage);
     if (chatMessage->text) {
         SFX_Play(CHAT_SOUND_NEW_MESSAGE);

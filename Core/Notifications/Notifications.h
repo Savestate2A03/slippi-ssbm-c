@@ -6,7 +6,6 @@
 
 #define DEFAULT_ANIM_FRAMES 20                                    // Frames that notification message animations live for
 #define NOTIFICATION_MESSAGE_SET_LENGTH 10                        // Max Messages allowed to be shown
-int NotificationMessagesSet[NOTIFICATION_MESSAGE_SET_LENGTH];    // Max mesages allowed
 
 typedef enum SlippiNotificationType {
     SLP_NOT_NORMAL,
@@ -41,7 +40,8 @@ typedef struct NotificationMessage {
 
 void DestroyNotificationMessage(NotificationMessage* message);
 void ListenForNotifications(void);
-void CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *message);
+// On failure the caller still owns the message.
+bool CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *message);
 bool CanAddNewMessage(void);
 
 #endif // SLIPPI_CORE_NOTIFICATION_H

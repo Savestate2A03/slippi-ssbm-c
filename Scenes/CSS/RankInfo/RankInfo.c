@@ -1,14 +1,25 @@
 #ifndef SLIPPI_CSS_RANK_INFO_C
 #define SLIPPI_CSS_RANK_INFO_C
 
-// TODO: See if unused variables in this file can be removed...
-#pragma GCC diagnostic ignored "-Wunused-variable" // there's a few of 'em in here
-
 #include "RankInfo.h"
 
 #include "../../../Files.h"
 #include "../../../Game/Sounds.h"
 #include "../../../Slippi.h"
+
+enum LastExecutedStatus {
+  LAST_EXECUTED_STATUS_NONE,
+  LAST_EXECUTED_STATUS_FETCHING,
+  LAST_EXECUTED_STATUS_FETCHED,
+  LAST_EXECUTED_STATUS_ERROR
+};
+
+typedef struct {
+  int loader;
+  int ratingChange;
+  int rank;
+  int rating;
+} RankSubtextIDs;
 
 // Forward-declared local functions
 static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank);
@@ -17,6 +28,13 @@ static void UpdateRankChangeAnim(void);
 static void UpdateRatingChange(void);
 
 /* static const variables */
+static const float LOW_RATING_THRESHOLD = 10.f;
+static const float MED_RATING_THRESHOLD = 20.f;
+static const u8 PLACEMENT_THRESHOLD = 5;
+static const int RATING_CHANGE_LEN = 140;
+static const int RANK_CHANGE_LEN = 10;
+static const int RATING_NOTIFICATION_LEN = 200;
+
 static const char* RANK_STRINGS[] = {
     "PENDING",
     "BRONZE 1",
@@ -47,10 +65,15 @@ static char* const WAITING_DOTS[] = { ".", "..", "..." };
 /* static variables */
 static ExiSlippi_GetRank_Response* rankInfoResp;
 static JOBJ* rankIconJobj;
-static uint ratingUpdateTimer = 0;
+static Text* rankText;
+static RankSubtextIDs rankSubtexts;
+static int lastRatingTextLen;  // Used to offset the loader
+static bool allowRankChanges;
+static enum LastExecutedStatus lastExecutedStatus;
+static uint ratingUpdateTimer;
 static uint ratingChangeLen;  // Rating change sequence length
-static uint loaderCount = 0;
-static uint loadTimer = 0;
+static uint loaderCount;
+static uint loadTimer;
 
 // this would normally be static const but Text_SetText's function signature for
 // some reason doesn't have a const qualifier for the string that's passed in
@@ -75,6 +98,10 @@ static GXColor COLORS[GXCOLOR_MAX] = {
     {0xaa, 0xad, 0xb2, 0xff}   // 5: GXCOLOR_LIGHT_GRAY
 };  // Size: 6 (GXCOLOR_MAX)
 
+static bool IsRankedMode(void) {
+  return stc_slippi_online_mode == 0;
+}
+
 static void GetRankInfo(ExiSlippi_GetRank_Response* resp) {
   // Get cached rank info from rust
   ExiSlippi_GetRank_Query* q = calloc(sizeof(ExiSlippi_GetRank_Query));
@@ -94,12 +121,27 @@ static void FetchRankInfo(void) {
 }
 
 void InitRankInfo(void) {
-  // Allocate rank info data
-  rankInfoResp = calloc(sizeof(ExiSlippi_GetRank_Response));
+  // Clear the previous scene's state before checking the new mode and visibility.
+  rankInfoResp = NULL;
+  rankIconJobj = NULL;
+  rankText = NULL;
+  rankSubtexts = (RankSubtextIDs){0};
+  lastRatingTextLen = 0;
+  allowRankChanges = false;
+  lastExecutedStatus = LAST_EXECUTED_STATUS_NONE;
+  ratingUpdateTimer = 0;
+  ratingChangeLen = 0;
+  loaderCount = 0;
+  loadTimer = 0;
+
+  if (!IsRankedMode()) return;
+
+  rankInfoResp = calloc(sizeof(*rankInfoResp));
+  if (!rankInfoResp) return;
 
   // Load byte from address 0x80479D34. Stores previous minor scene index.
-  u8 previousMinor = *(u8*)0x80479D34;
-  isMenuTransition = previousMinor == 0;
+  const u8 previousMinor = *(u8*)0x80479D34;
+  const bool isMenuTransition = previousMinor == 0;
 
   // Get rank info before fetching, this is the previous game's state
   GetRankInfo(rankInfoResp);
@@ -141,12 +183,9 @@ static void SetRankIcon(SlippiRank rank) {
   }
 }
 
-// Returns length of the rating string
 static void SetRankText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
-  sprintf(BUFFER, RANK_STRINGS[rank]);
-
-  Text_SetText(text, rankSubtextId, BUFFER);
-  Text_SetColor(text, rankSubtextId, &COLORS[GXCOLOR_WHITE]);
+  Text_SetText(rankText, rankSubtexts.rank, "%s", RANK_STRINGS[rank]);
+  Text_SetColor(rankText, rankSubtexts.rank, &COLORS[GXCOLOR_WHITE]);
 
   // OSReport("Rank / rating text being set. Status: %d\n", status);
 
@@ -155,8 +194,8 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
   bool isFetching = status == RankInfo_FetchStatus_FETCHING;
   if (isFetching && rank == 0) {
     // Gray out rating text if elo is pending
-    Text_SetText(text, ratingSubtextId, QUESTION_MARKS);  // Show question mark if match data is unreported
-    Text_SetColor(text, ratingSubtextId, &COLORS[GXCOLOR_GRAY]);
+    Text_SetText(rankText, rankSubtexts.rating, QUESTION_MARKS);  // Show question mark if match data is unreported
+    Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_GRAY]);
 
     // Indicate the string is longer because the question marks are wide
     lastRatingTextLen = 6;
@@ -174,8 +213,8 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
     sprintf(BUFFER, "%d SETS REQUIRED", 5 - matches_played);
   }
 
-  Text_SetText(text, ratingSubtextId, BUFFER);
-  Text_SetColor(text, ratingSubtextId, &COLORS[GXCOLOR_LIGHT_GRAY]);
+  Text_SetText(rankText, rankSubtexts.rating, BUFFER);
+  Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_LIGHT_GRAY]);
 
   lastRatingTextLen = strlen(BUFFER);
 }
@@ -207,41 +246,35 @@ static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
 
 static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
   // Create text object for rank info
-  text = Text_CreateText(0, 0);
-  text->kerning = 1;
-  text->align = 0;
-  text->use_aspect = 1;
-  text->scale = (Vec2){0.01, 0.01};
-  text->aspect.X *= 2.5;
+  rankText = Text_CreateText(0, 0);
+  rankText->kerning = 1;
+  rankText->align = 0;
+  rankText->use_aspect = 1;
+  rankText->scale = (Vec2){0.01, 0.01};
+  rankText->aspect.X *= 2.5;
 
   // Create rank label text
-  rankLabelSubtextId = Text_AddSubtext(text, -1110, 850, "Rank");
-  Text_SetScale(text, rankLabelSubtextId, 4, 4);
-  Text_SetColor(text, rankLabelSubtextId, &COLORS[GXCOLOR_GRAY]);
+  const int rankLabelSubtextId = Text_AddSubtext(rankText, -1110, 850, "Rank");
+  Text_SetScale(rankText, rankLabelSubtextId, 4, 4);
+  Text_SetColor(rankText, rankLabelSubtextId, &COLORS[GXCOLOR_GRAY]);
 
   // Create rank text
-  rankSubtextId = Text_AddSubtext(text, -640, 1100, "");
-  Text_SetScale(text, rankSubtextId, 4, 4);
+  rankSubtexts.rank = Text_AddSubtext(rankText, -640, 1100, "");
+  Text_SetScale(rankText, rankSubtexts.rank, 4, 4);
   // Create rating text
-  ratingSubtextId = Text_AddSubtext(text, -640, 1250, "");
-  Text_SetScale(text, ratingSubtextId, 3.5, 3.5);
+  rankSubtexts.rating = Text_AddSubtext(rankText, -640, 1250, "");
+  Text_SetScale(rankText, rankSubtexts.rating, 3.5, 3.5);
   // Set text
   SetRankText(rank, rating, matches_played, status);
 
   // Initialize rank loader
-  loaderSubtextId = Text_AddSubtext(text, -640, 1224, "");
-  Text_SetScale(text, loaderSubtextId, 4.25, 4.25);
-  Text_SetColor(text, loaderSubtextId, &COLORS[GXCOLOR_YELLOW]);
+  rankSubtexts.loader = Text_AddSubtext(rankText, -640, 1224, "");
+  Text_SetScale(rankText, rankSubtexts.loader, 4.25, 4.25);
+  Text_SetColor(rankText, rankSubtexts.loader, &COLORS[GXCOLOR_YELLOW]);
 }
 
 void UpdateRankInfo(void) {
-  bool enabled = rankInfoResp->visibility & (1 << VISIBILITY_LOCAL);
-  if (!enabled) {
-    return;
-  }
-
-  // See where this is set for more info about when this happens.
-  if (!allowRankChanges) {
+  if (!allowRankChanges || !IsRankedMode() || !(rankInfoResp->visibility & (1 << VISIBILITY_LOCAL))) {
     return;
   }
 
@@ -249,11 +282,8 @@ void UpdateRankInfo(void) {
   GetRankInfo(rankInfoResp);
 
   u8 responseStatus = rankInfoResp->status;
-  s8 rank = rankInfoResp->rank; /* unused */
 
   if (responseStatus == RankInfo_FetchStatus_FETCHED) {
-    // bool error = rankInfoResp->status == RankInfo_ResponseStatus_ERROR;
-    bool hasChanged = rankInfoResp->ratingChange != 0 || rankInfoResp->rankChange != 0; /* unused */
     bool isPlaced = rankInfoResp->ratingUpdateCount >= PLACEMENT_THRESHOLD;
 
     // Only initialize the fetched status if we didn't previously process a fetched response status
@@ -268,7 +298,6 @@ void UpdateRankInfo(void) {
         ratingChangeLen = RATING_CHANGE_LEN;
       }
 
-      SlippiCSSDataTable* dt = GetSlpCSSDT(); /* unused */
       // Here we load the "previous" values because we are about to transition from those to the current.
       uint matchesPlayed = rankInfoResp->ratingUpdateCount;
       u8 prevRank = rankInfoResp->rank - rankInfoResp->rankChange;
@@ -277,7 +306,7 @@ void UpdateRankInfo(void) {
       SetRankText(prevRank, prevRating, matchesPlayed, responseStatus);
 
       // Clear loader
-      Text_SetText(text, loaderSubtextId, "");
+      Text_SetText(rankText, rankSubtexts.loader, "");
     } else if (isPlaced) {
       UpdateRatingChange();
       int rankChange = rankInfoResp->rankChange;
@@ -292,16 +321,16 @@ void UpdateRankInfo(void) {
     // Initialize error state
     if (lastExecutedStatus != LAST_EXECUTED_STATUS_ERROR) {
       // Clear loader
-      Text_SetText(text, loaderSubtextId, "");
+      Text_SetText(rankText, rankSubtexts.loader, "");
 
       sprintf(BUFFER, "Error");
       sprintf(BUFFER_ALT, "Failed to get rank");
 
-      Text_SetText(text, rankSubtextId, BUFFER);
-      Text_SetColor(text, rankSubtextId, &COLORS[GXCOLOR_WHITE]);
+      Text_SetText(rankText, rankSubtexts.rank, BUFFER);
+      Text_SetColor(rankText, rankSubtexts.rank, &COLORS[GXCOLOR_WHITE]);
 
-      Text_SetText(text, ratingSubtextId, BUFFER_ALT);
-      Text_SetColor(text, ratingSubtextId, &COLORS[GXCOLOR_RED]);
+      Text_SetText(rankText, rankSubtexts.rating, BUFFER_ALT);
+      Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_RED]);
     }
 
     // Prevent error logic from looping, allow rank initialization again
@@ -317,12 +346,12 @@ void UpdateRankInfo(void) {
 
       // Set loader position
       float loaderPosX = -640.f + (lastRatingTextLen * 60.f);
-      Text_SetPosition(text, loaderSubtextId, loaderPosX, 1224);
+      Text_SetPosition(rankText, rankSubtexts.loader, loaderPosX, 1224);
     }
 
     // Update unreported loader
     if (loadTimer % 15 == 0) {
-      Text_SetText(text, loaderSubtextId, WAITING_DOTS[loaderCount]);
+      Text_SetText(rankText, rankSubtexts.loader, WAITING_DOTS[loaderCount]);
       loaderCount++;
       loaderCount = loaderCount % 3;
     }
@@ -380,7 +409,7 @@ static void UpdateRatingChange(void) {
         rankInfoResp->ratingChange);
 
     sprintf(BUFFER, "%0.1f", displayRating);
-    Text_SetText(text, ratingSubtextId, BUFFER);
+    Text_SetText(rankText, rankSubtexts.rating, BUFFER);
 
     u8 tickVolume = 0;
     if (rankInfoResp->ratingChange > 0) {
@@ -395,7 +424,7 @@ static void UpdateRatingChange(void) {
   } else if (ratingUpdateTimer == ratingChangeLen) {
     // Set rating text to exact amount to prevent interp inaccuracies
     sprintf(BUFFER, "%0.1f", rankInfoResp->ratingOrdinal);
-    Text_SetText(text, ratingSubtextId, BUFFER);
+    Text_SetText(rankText, rankSubtexts.rating, BUFFER);
   }
 
   if (ratingUpdateTimer == ratingChangeLen + RANK_CHANGE_LEN) {
@@ -410,25 +439,25 @@ static void UpdateRatingChange(void) {
         sprintf(BUFFER, "%s%0.1f", (rankInfoResp->ratingChange > 0 ? "\x81\x7B" : "\x81\x7C"), fabs(rankInfoResp->ratingChange));
 
         // Create subtext for rating change
-        ratingChangeSubtextId = Text_AddSubtext(text, -225, 1260, BUFFER);
-        Text_SetScale(text, ratingChangeSubtextId, 3.0, 3.0);
+        rankSubtexts.ratingChange = Text_AddSubtext(rankText, -225, 1260, BUFFER);
+        Text_SetScale(rankText, rankSubtexts.ratingChange, 3.0, 3.0);
 
         // Determine text color
         if (rankInfoResp->ratingChange > 0) {
-          Text_SetColor(text, ratingChangeSubtextId, &COLORS[GXCOLOR_GREEN]);
+          Text_SetColor(rankText, rankSubtexts.ratingChange, &COLORS[GXCOLOR_GREEN]);
           // Play sfx for end of counting
           SFX_PlayRaw(RATING_INCREASE, 255, 64, 0, 0);
         }
         if (rankInfoResp->ratingChange < 0) {
-          Text_SetColor(text, ratingChangeSubtextId, &COLORS[GXCOLOR_RED]);
+          Text_SetColor(rankText, rankSubtexts.ratingChange, &COLORS[GXCOLOR_RED]);
           // Play sfx for end of counting
           SFX_PlayRaw(RATING_DECREASE, 255, 64, 0, 0);
         }
       } else {
         // In the case where there is no rating change, assume the result did not go through
-        ratingChangeSubtextId = Text_AddSubtext(text, -225, 1260, "result pending");
-        Text_SetScale(text, ratingChangeSubtextId, 3.0, 3.0);
-        Text_SetColor(text, ratingChangeSubtextId, &COLORS[GXCOLOR_YELLOW]);
+        rankSubtexts.ratingChange = Text_AddSubtext(rankText, -225, 1260, "result pending");
+        Text_SetScale(rankText, rankSubtexts.ratingChange, 3.0, 3.0);
+        Text_SetColor(rankText, rankSubtexts.ratingChange, &COLORS[GXCOLOR_YELLOW]);
       }
 
       // Set new rank icon and text
@@ -445,8 +474,8 @@ static void UpdateRatingChange(void) {
 
     // Clear notification string after rating change
     if (ratingUpdateTimer == ratingChangeLen + RANK_CHANGE_LEN + RATING_NOTIFICATION_LEN - 1) {
-      if (ratingChangeSubtextId != 0) {
-        Text_SetText(text, ratingChangeSubtextId, "");
+      if (rankSubtexts.ratingChange != 0) {
+        Text_SetText(rankText, rankSubtexts.ratingChange, "");
       }
     }
   }

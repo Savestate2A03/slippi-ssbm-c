@@ -29,13 +29,6 @@ typedef enum SlippiRank : u8 {
   RANK_COUNT
 } SlippiRank;
 
-enum LastExecutedStatus {
-  LAST_EXECUTED_STATUS_NONE,
-  LAST_EXECUTED_STATUS_FETCHING,
-  LAST_EXECUTED_STATUS_FETCHED,
-  LAST_EXECUTED_STATUS_ERROR
-};
-
 // STRUCTS
 typedef struct RankInfo {
   u8 visibility;
@@ -54,23 +47,6 @@ enum RankVisibility {
   VISIBILITY_OPPONENT
 };
 
-Text* text;
-int loaderSubtextId;
-int ratingChangeSubtextId;
-int rankSubtextId;
-int ratingSubtextId;
-int rankLabelSubtextId;
-int lastRatingTextLen;  // Used to offset loader
-
-bool isMenuTransition = true;  // true if we came from the menu. false if we came from in-game
-bool allowRankChanges = true;
-u8 lastExecutedStatus = LAST_EXECUTED_STATUS_NONE;
-
-const float HIGH_RATING_THRESHOLD = 35.f;
-const float MED_RATING_THRESHOLD = 20.f;
-const float LOW_RATING_THRESHOLD = 10.f;
-const u8 PLACEMENT_THRESHOLD = 5;
-
 // SFX
 typedef enum RankSFX : u16 {
   RANK_UP_SMALL = 0xAA,
@@ -84,16 +60,6 @@ typedef enum RankSFX : u16 {
   TICK_UP = 0xBB,
   TICK_DOWN = 0xEA,
 } RankSFX;
-
-// ANIMATION
-const int RATING_CHANGE_LEN = 140;
-const int RANK_CHANGE_LEN = 10;
-const int RATING_NOTIFICATION_LEN = 200;
-const int NARRATOR_LEN = 140;  // 2 seconds of 'Choose your character!'
-
-// RANK FETCH DURATIONS
-const int RETRY_FETCH_0_LEN = 120;
-const int RETRY_FETCH_1_LEN = 420;
 
 // GX COLORS
 enum GXColors {

@@ -9,8 +9,9 @@ static void UpdateNotifications(GOBJ *gobj);
 static void UpdateNotificationMessage(GOBJ *gobj);
 static int GetNextNotificationMessageID(void);
 
-GOBJ *_notificationsGOBJ = NULL;
-int LastNotificationMessageID = -1; // Initial Notification Message ID to always add to the bottom of the list
+static GOBJ *_notificationsGOBJ = NULL;
+static bool NotificationMessagesSet[NOTIFICATION_MESSAGE_SET_LENGTH];
+static int LastNotificationMessageID = -1;
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
@@ -57,6 +58,7 @@ static void InitNotifications(void) {
     if (GOBJ_IsAlive(_notificationsGOBJ)) return;
     // OSReport("Initializing Notifications Listener.... 0x%x\n", _notificationsGOBJ);
 
+    LastNotificationMessageID = -1;
 
     for (int i = 0; i < NOTIFICATION_MESSAGE_SET_LENGTH; i++)
         NotificationMessagesSet[i] = false;
@@ -84,15 +86,17 @@ static void UpdateNotifications(GOBJ *gobj) {
 }
 
 
-void CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *message) {
-    GOBJ *gobj = GObj_Create(0x4, 0x5, 0x80);
-    JOBJ *jobj = JOBJ_LoadJoint(slpCss->chatMessage->jobj);
+bool CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *message) {
+    const int id = GetNextNotificationMessageID();
+    if (id < 0) return false;
 
-    int id;
-    while (!CanAddNewMessage() || (id = GetNextNotificationMessageID()) < 0) {} // stall
+    NotificationMessagesSet[id] = true;
+    LastNotificationMessageID = id;
     message->id = id;
     message->jobjSet = slpCss->chatMessage;
 
+    GOBJ *gobj = GObj_Create(0x4, 0x5, 0x80);
+    JOBJ *jobj = JOBJ_LoadJoint(slpCss->chatMessage->jobj);
 
     if (isWidescreen()) jobj->trans.X = -14.0f;
     float yMargin = 3.2f;
@@ -108,6 +112,8 @@ void CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *me
     GObj_AddObject(gobj, 0x4, jobj);
     GObj_AddGXLink(gobj, GXLink_Common, 3, 129);
     GObj_AddProc(gobj, UpdateNotificationMessage, 0x4);
+
+    return true;
 }
 
 
@@ -164,23 +170,10 @@ static void UpdateNotificationMessage(GOBJ *gobj) {
  * Finds next available notification message id
  */
 static int GetNextNotificationMessageID(void) {
-    int i = LastNotificationMessageID + 1;
-    if (i < NOTIFICATION_MESSAGE_SET_LENGTH) {
-        if (!NotificationMessagesSet[i]) {
-            NotificationMessagesSet[i] = true;
-//            OSReport("GetNextNotificationMessageID: %i\n", i);
-            return LastNotificationMessageID = i;
-        }
-    } else {
-        for (int i = 0; i < NOTIFICATION_MESSAGE_SET_LENGTH; i++) {
-            if (!NotificationMessagesSet[i]) {
-                NotificationMessagesSet[i] = true;
-//                OSReport("GetNextNotificationMessageID: %i\n", i);
-                return LastNotificationMessageID = i;
-            }
-        }
+    for (int offset = 1; offset <= NOTIFICATION_MESSAGE_SET_LENGTH; offset++) {
+        const int id = (LastNotificationMessageID + offset) % NOTIFICATION_MESSAGE_SET_LENGTH;
+        if (!NotificationMessagesSet[id]) return id;
     }
-
     return -1;
 }
 
@@ -188,11 +181,7 @@ static int GetNextNotificationMessageID(void) {
  * Checks if a new message can be added
  */
 bool CanAddNewMessage(void) {
-    int activeMessages = 0;
-    for (int i = 0; i < NOTIFICATION_MESSAGE_SET_LENGTH; i++) {
-        if (NotificationMessagesSet[i]) activeMessages++;
-    }
-    return activeMessages < NOTIFICATION_MESSAGE_SET_LENGTH;
+    return GetNextNotificationMessageID() >= 0;
 }
 
 

@@ -9,10 +9,6 @@
 #include "RankInfo/RankInfo.h"
 #include "SheikSelector.h"
 
-static bool IsRankedMode(void) {
-  return stc_slippi_online_mode == 0;
-}
-
 void UpdateOnlineCSS(void) {
   if (!IsSlippiOnlineCSS()) return;
   // bp();
@@ -25,9 +21,7 @@ void UpdateOnlineCSS(void) {
   ListenForNotifications();
   ListenForChatInput();
 
-  if (IsRankedMode()) {
-    UpdateRankInfo();
-  }
+  UpdateRankInfo();
 }
 
 void InitOnlineCSS(void) {
@@ -35,11 +29,7 @@ void InitOnlineCSS(void) {
 
   InitChatMessages();
   InitSheikSelector();
-
-  // Only request rank info if this is ranked
-  if (IsRankedMode()) {
-    InitRankInfo();
-  }
+  InitRankInfo();
 }
 
 #endif // SLIPPI_CSS_MAIN_C

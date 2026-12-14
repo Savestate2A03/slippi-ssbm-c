@@ -179,21 +179,6 @@ typedef struct CSSPlayerData {
   Vec2 position;
 } CSSPlayerData;
 
-const float SELECTOR_CENTER_X = -13.f;
-const float SELECTOR_CENTER_Y = -21.25f;
-
-const float TAP_TARGET_WIDTH = 3.5f;
-const float TAP_TARGET_HEIGHT = 3.0f;
-
-const float ACTIVE_ALPHA = 1.0f;
-const float INACTIVE_ALPHA = 0.4f;
-const float HOVER_ALPHA = 0.75f;
-
-bool isInNameEntry = false;
-
-GOBJ *selectorGobj;
-JOBJ *selectorJobj;
-
 extern CSSIcon stc_css_icon_data;
 
 void InitSheikSelector(void);

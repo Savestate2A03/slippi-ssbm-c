@@ -10,8 +10,8 @@
 #define CHAT_WINDOW_FRAMES 60*2.5           // 4 seconds at 60fps
 #define CHAT_ALLOW_COMMAND_FRAMES 60*0.2    // 1.5 seconds at 60fps
 
-GOBJ *_chatMainGOBJ = NULL;
-GOBJ *_chatWindowGOBJ = NULL;
+static GOBJ *_chatMainGOBJ = NULL;
+static GOBJ *_chatWindowGOBJ = NULL;
 
 ExiSlippi_GetPlayerSettings_Response *playerSettingsResp = NULL;
 

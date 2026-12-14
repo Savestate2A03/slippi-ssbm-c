@@ -1,8 +1,17 @@
 #include "SheikSelector.h"
 #include "../../Common.h"
 
-// TODO: See if unused variables in this file can be removed...
-#pragma GCC diagnostic ignored "-Wunused-variable" // there's a few of 'em in here
+static const float SELECTOR_CENTER_X = -13.f;
+static const float SELECTOR_CENTER_Y = -21.25f;
+static const float TAP_TARGET_WIDTH = 3.5f;
+static const float TAP_TARGET_HEIGHT = 3.0f;
+
+static const float ACTIVE_ALPHA = 1.0f;
+static const float INACTIVE_ALPHA = 0.4f;
+static const float HOVER_ALPHA = 0.75f;
+
+static bool isInNameEntry;
+static JOBJ *selectorJobj;
 
 static void SetSelectedChar(u8 ckind) {
   stc_css_minorscene->data.data.players[stc_css_hmnport].c_kind = ckind;
@@ -28,13 +37,8 @@ void InitSheikSelector(void) {
   SlippiCSSDataTable *dt = GetSlpCSSDT();
   SlpCSSDesc *slpCss = dt->SlpCSSDatAddress;
 
-  // Initialize local player rank icon
-  selectorGobj = GObj_Create(0x4, 0x5, 0x80);
+  GOBJ *selectorGobj = GObj_Create(0x4, 0x5, 0x80);
   selectorJobj = JOBJ_LoadJoint(slpCss->sheikSelector);
-
-  /* unused variables */
-  JOBJ *zeldaIcon = selectorJobj->child;
-  JOBJ *sheikIcon = selectorJobj->child->sibling;
 
   selectorJobj->trans.X = -8.f;
   selectorJobj->trans.Y = -22.5f;
