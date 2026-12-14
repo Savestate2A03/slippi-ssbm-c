@@ -36,6 +36,8 @@ static void UpdateRatingChange(RankTransition ranks);
 static const float LOW_RATING_THRESHOLD = 10.f;
 static const float MED_RATING_THRESHOLD = 20.f;
 static const u8 PLACEMENT_THRESHOLD = 5;
+static const uint LOADER_UPDATE_FRAMES = 15;
+static const uint RATING_UPDATE_INTERVAL = 2;
 static const int RATING_CHANGE_LEN = 140;
 static const int RANK_CHANGE_LEN = 10;
 static const int RATING_NOTIFICATION_LEN = 200;
@@ -62,7 +64,7 @@ static const char* const RANK_STRINGS[] = {
     "MASTER 3",
     "GRANDMASTER",
 };
-_Static_assert(sizeof(RANK_STRINGS) / sizeof(RANK_STRINGS[0]) == RANK_COUNT, "Missing rank label");
+_Static_assert(ARRAY_COUNT(RANK_STRINGS) == RANK_COUNT, "Missing rank label");
 
 static const char* const WAITING_DOTS[] = {".", "..", "..."};
 static const char QUESTION_MARKS[] = "\x81\x48\x81\x48\x81\x48\x81\x48";  // "????"
@@ -191,9 +193,9 @@ void InitRankInfo(void) {
 static void SetRankIcon(SlippiRank rank) {
   if (rankIconJobj) {
     // Set rank icon
-    JOBJ_ForEachAnim(rankIconJobj, 6, 0x400, AOBJ_ReqAnim, 1, (float)rank);  // HSD_TypeMask::TOBJ 0x400
+    JOBJ_ForEachAnim(rankIconJobj, 6, AOBJFLAG_TOBJ, AOBJ_ReqAnim, 1, (float)rank);
     JOBJ_AnimAll(rankIconJobj);
-    JOBJ_ForEachAnim(rankIconJobj, 6, 0x400, AOBJ_StopAnim, 6, 0, 0);
+    JOBJ_ForEachAnim(rankIconJobj, 6, AOBJFLAG_TOBJ, AOBJ_StopAnim, 6, 0, 0);
   }
 }
 
@@ -216,15 +218,12 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
     return;
   }
 
-  // Check if the user has completed their placement matches
-  bool isPlaced = matches_played >= PLACEMENT_THRESHOLD;
-  // Check if the user has completed their placement matches
-  if (isPlaced) {
+  if (matches_played >= PLACEMENT_THRESHOLD) {
     // Show rating if placed
     sprintf(ratingBuffer, "%0.1f", rating);
   } else {
     // Show remaining number of sets if not placed
-    sprintf(ratingBuffer, "%d SETS REQUIRED", 5 - matches_played);
+    sprintf(ratingBuffer, "%d SETS REQUIRED", PLACEMENT_THRESHOLD - (int)matches_played);
   }
 
   Text_SetText(rankText, rankSubtexts.rating, "%s", ratingBuffer);
@@ -360,10 +359,9 @@ void UpdateRankInfo(void) {
     }
 
     // Update unreported loader
-    if (loadTimer % 15 == 0) {
+    if (loadTimer % LOADER_UPDATE_FRAMES == 0) {
       Text_SetText(rankText, rankSubtexts.loader, "%s", WAITING_DOTS[loaderCount]);
-      loaderCount++;
-      loaderCount = loaderCount % 3;
+      loaderCount = (loaderCount + 1) % ARRAY_COUNT(WAITING_DOTS);
     }
 
     loadTimer++;
@@ -411,8 +409,9 @@ static void UpdateRankChangeAnim(void) {
 }
 
 static void UpdateRatingChange(RankTransition ranks) {
-  // Increment rating ordinal text
-  if (ratingUpdateTimer % 2 == 1 && ratingUpdateTimer < ratingChangeLen) {
+  // The timer starts at zero. Tick on the last frame of each interval.
+  const bool isRatingTick = ratingUpdateTimer % RATING_UPDATE_INTERVAL == RATING_UPDATE_INTERVAL - 1;
+  if (isRatingTick && ratingUpdateTimer < ratingChangeLen) {
     // Calculate rating increment for counting effect
     float displayRating = InterpRating(
         rankInfoResp->ratingOrdinal,

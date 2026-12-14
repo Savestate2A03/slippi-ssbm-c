@@ -55,9 +55,9 @@ void JOBJ_SetAllAlpha(JOBJ *jobj, float alpha) {
 }
 
 static void JOBJ_SetMatFrame(JOBJ* jobj, float frame) {
-    JOBJ_ForEachAnim(jobj, 0x6, 0x400, AOBJ_ReqAnim, 1, frame);
+    JOBJ_ForEachAnim(jobj, 0x6, AOBJFLAG_TOBJ, AOBJ_ReqAnim, 1, frame);
     JOBJ_AnimAll(jobj);
-    JOBJ_ForEachAnim(jobj, 0x6, 0x400, AOBJ_StopAnim, 6, 0, 0);
+    JOBJ_ForEachAnim(jobj, 0x6, AOBJFLAG_TOBJ, AOBJ_StopAnim, 6, 0, 0);
 }
 
 /**

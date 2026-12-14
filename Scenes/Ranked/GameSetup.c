@@ -1,5 +1,6 @@
 #include "GameSetup.h"
 
+#include "../../Common.h"
 #include "../../Extras.h"
 #include "../../Slippi.h"
 #include "../../Components/Button.h"
@@ -9,6 +10,15 @@
 #include "../../Files.h"
 #include "../../Game/Characters.h"
 #include "../../Game/Sounds.h"
+
+#define GAME_INFO_CHARACTER_OFFSET 0x60
+#define GAME_INFO_COLOR_OFFSET 0x63
+#define GAME_INFO_PLAYER_STRIDE 0x24
+
+typedef struct {
+  u8 charId;
+  u8 colorId;
+} GameInfoSelection;
 
 // MexTK resolves these by name from mnFunction.txt
 void minor_load(GameSetup_SceneData *minor_data);
@@ -177,11 +187,9 @@ void minor_think(void) {
     // Increment terminate counter so we don't wait forever
     data->state.terminate_counter += 1;
 
-    // We will terminate the connection here on two conditions.
-    // 1. We have been waiting for the opponent to ready up for 15 seconds
-    // 2. We have already played 5 games (4 tiebreaks) and still have no conclusion. This could
-    //    happen if both players are just AFK or if the clients always desync
-    if (data->state.terminate_counter > 15 * 60 || data->scene_data->tiebreak_game_num >= 5) {
+    // Stop waiting if the opponent never readies up or repeated ties prevent a result.
+    if (data->state.terminate_counter > TERMINATION_TIMEOUT_SECONDS * FRAMES_PER_SECOND ||
+        data->scene_data->tiebreak_game_num >= MAX_TIEBREAK_GAMES) {
       TerminateConnection();
     }
 
@@ -223,6 +231,14 @@ static RightArrow *InitStepArrow(CSIcon *icon) {
   return arrow;
 }
 
+static GameInfoSelection GetGameInfoSelection(const ExiSlippi_MatchState_Response *matchState, u8 playerIdx) {
+  const int offset = playerIdx * GAME_INFO_PLAYER_STRIDE;
+  return (GameInfoSelection){
+      .charId = matchState->game_info_block[GAME_INFO_CHARACTER_OFFSET + offset],
+      .colorId = matchState->game_info_block[GAME_INFO_COLOR_OFFSET + offset],
+  };
+}
+
 static void InitStrikingSteps(void) {
   ExiSlippi_MatchState_Response *match_state = data->match_state;
 
@@ -238,30 +254,28 @@ static void InitStrikingSteps(void) {
   FlatTexture_Texture descSelectTwoStrikes = FlatTexture_Texture_SELECT_TWO_STRIKES_DESC;
   FlatTexture_Texture descWaitStrike = FlatTexture_Texture_WAIT_STRIKE_DESC;
 
-  u8 char1 = match_state->game_info_block[0x60];
-  u8 charCol1 = match_state->game_info_block[0x63];
-  u8 char2 = match_state->game_info_block[0x60 + 0x24];
-  u8 charCol2 = match_state->game_info_block[0x63 + 0x24];
+  GameInfoSelection player1 = GetGameInfoSelection(match_state, 0);
+  GameInfoSelection player2 = GetGameInfoSelection(match_state, 1);
 
   // Prevent out of bounds colors
-  charCol1 = GetVanilaMaxColors(char1) <= charCol1 ? 0 : charCol1;
-  charCol2 = GetVanilaMaxColors(char2) <= charCol2 ? 0 : charCol2;
+  if (player1.colorId >= GetVanilaMaxColors(player1.charId)) player1.colorId = 0;
+  if (player2.colorId >= GetVanilaMaxColors(player2.charId)) player2.colorId = 0;
 
-  const bool isColorMatch = IsMatchingSelection(char1, charCol1, char2, charCol2);
+  const bool isColorMatch = IsMatchingSelection(player1.charId, player1.colorId, player2.charId, player2.colorId);
   if (isColorMatch) {
     // Add this ban to scene data, this color will be banned for the duration of the set
     data->scene_data->color_ban_active = 1;
-    data->scene_data->color_ban_char = char1;
-    data->scene_data->color_ban_color = charCol1;
+    data->scene_data->color_ban_char = player1.charId;
+    data->scene_data->color_ban_color = player1.colorId;
   }
 
   data->steps[0].player_idx = 0;
   data->steps[0].type = GameSetup_Step_Type_CHOOSE_COLOR;
   data->steps[0].required_selection_count = 1;
   data->steps[0].hide_secondary_button = true;
-  data->steps[0].char_selection = char1;
-  data->steps[0].char_color_selection = charCol1;
-  data->steps[0].timer_seconds = 25;
+  data->steps[0].char_selection = player1.charId;
+  data->steps[0].char_color_selection = player1.colorId;
+  data->steps[0].timer_seconds = COLOR_SELECTION_SECONDS;
   data->steps[0].selectors = isFirst ? data->char_selectors : data->char_wait_selectors;
   data->steps[0].selector_count = 1;
   data->steps[0].display_icons[0] = CSIcon_Init(gui_assets);
@@ -273,9 +287,9 @@ static void InitStrikingSteps(void) {
   data->steps[1].type = GameSetup_Step_Type_CHOOSE_COLOR;
   data->steps[1].required_selection_count = 1;
   data->steps[1].hide_secondary_button = true;
-  data->steps[1].char_selection = char2;
-  data->steps[1].char_color_selection = charCol2;
-  data->steps[1].timer_seconds = 25;
+  data->steps[1].char_selection = player2.charId;
+  data->steps[1].char_color_selection = player2.colorId;
+  data->steps[1].timer_seconds = COLOR_SELECTION_SECONDS;
   data->steps[1].selectors = isFirst ? data->char_wait_selectors : data->char_selectors;
   data->steps[1].selector_count = 1;
   data->steps[1].display_icons[0] = CSIcon_Init(gui_assets);
@@ -286,7 +300,7 @@ static void InitStrikingSteps(void) {
   data->steps[2].player_idx = 0;
   data->steps[2].type = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[2].required_selection_count = 1;
-  data->steps[2].timer_seconds = 30;
+  data->steps[2].timer_seconds = STAGE_SELECTION_SECONDS;
   data->steps[2].selectors = data->stage_strike_selectors;
   data->steps[2].selector_count = STRIKE_STAGE_SELECTOR_COUNT;
   data->steps[2].display_icons[0] = CSIcon_Init(gui_assets);
@@ -297,7 +311,7 @@ static void InitStrikingSteps(void) {
   data->steps[3].player_idx = 1;
   data->steps[3].type = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[3].required_selection_count = 2;
-  data->steps[3].timer_seconds = 30;
+  data->steps[3].timer_seconds = STAGE_SELECTION_SECONDS;
   data->steps[3].selectors = data->stage_strike_selectors;
   data->steps[3].selector_count = STRIKE_STAGE_SELECTOR_COUNT;
   data->steps[3].display_icons[0] = CSIcon_Init(gui_assets);
@@ -309,7 +323,7 @@ static void InitStrikingSteps(void) {
   data->steps[4].player_idx = 0;
   data->steps[4].type = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[4].required_selection_count = 1;
-  data->steps[4].timer_seconds = 10;
+  data->steps[4].timer_seconds = FINAL_STRIKE_SECONDS;
   data->steps[4].selectors = data->stage_strike_selectors;
   data->steps[4].selector_count = STRIKE_STAGE_SELECTOR_COUNT;
   data->steps[4].display_icons[0] = CSIcon_Init(gui_assets);
@@ -327,13 +341,14 @@ static void InitStrikingSteps(void) {
 
 static void InitCounterpickingSteps(void) {
   ExiSlippi_MatchState_Response *match_state = data->match_state;
-  GameSetup_SceneData *scene_data = data->scene_data;
 
   data->step_count = 4;
   data->steps = calloc(data->step_count * sizeof(GameSetup_Step));
   data->state.step_idx = 0;
 
-  u8 isWinner = match_state->local_player_idx == scene_data->prev_winner;
+  const u8 winnerIdx = data->scene_data->prev_winner;
+  const u8 loserIdx = !winnerIdx;
+  const bool isWinner = match_state->local_player_idx == winnerIdx;
 
   FlatTexture_Texture labelYourChar = FlatTexture_Texture_YOUR_CHAR_LABEL;
   FlatTexture_Texture labelOppChar = FlatTexture_Texture_OPP_CHAR_LABEL;
@@ -344,10 +359,10 @@ static void InitCounterpickingSteps(void) {
   FlatTexture_Texture descSelectStage = FlatTexture_Texture_SELECT_STAGE_DESC;
   FlatTexture_Texture descWaitStage = FlatTexture_Texture_WAIT_STAGE_DESC;
 
-  data->steps[0].player_idx = scene_data->prev_winner;
+  data->steps[0].player_idx = winnerIdx;
   data->steps[0].type = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[0].required_selection_count = 1;
-  data->steps[0].timer_seconds = 30;
+  data->steps[0].timer_seconds = STAGE_SELECTION_SECONDS;
   data->steps[0].selectors = data->stage_cp_selectors;
   data->steps[0].selector_count = CP_STAGE_SELECTOR_COUNT;
   data->steps[0].display_icons[0] = CSIcon_Init(gui_assets);
@@ -355,10 +370,10 @@ static void InitCounterpickingSteps(void) {
   data->steps[0].label = InitStepLabel(data->steps[0].display_icons[0], FlatTexture_Texture_BAN_LABEL);
   data->steps[0].arrow = 0;
 
-  data->steps[1].player_idx = !scene_data->prev_winner;
+  data->steps[1].player_idx = loserIdx;
   data->steps[1].type = GameSetup_Step_Type_CHOOSE_STAGE;
   data->steps[1].required_selection_count = 1;
-  data->steps[1].timer_seconds = 30;
+  data->steps[1].timer_seconds = STAGE_SELECTION_SECONDS;
   data->steps[1].selectors = data->stage_cp_selectors;
   data->steps[1].selector_count = CP_STAGE_SELECTOR_COUNT;
   data->steps[1].display_icons[0] = CSIcon_Init(gui_assets);
@@ -366,15 +381,13 @@ static void InitCounterpickingSteps(void) {
   data->steps[1].label = InitStepLabel(data->steps[1].display_icons[0], FlatTexture_Texture_STAGE_LABEL);
   data->steps[1].arrow = InitStepArrow(data->steps[1].display_icons[0]);
 
-  u8 winnerIdx = scene_data->prev_winner;
-  u8 loserIdx = !scene_data->prev_winner;
-
+  const GameInfoSelection winner = GetGameInfoSelection(match_state, winnerIdx);
   data->steps[2].player_idx = winnerIdx;
   data->steps[2].type = GameSetup_Step_Type_CHOOSE_CHAR;
   data->steps[2].required_selection_count = 1;
-  data->steps[2].char_selection = match_state->game_info_block[0x60 + winnerIdx * 0x24];
-  data->steps[2].char_color_selection = match_state->game_info_block[0x63 + winnerIdx * 0x24];
-  data->steps[2].timer_seconds = 45;
+  data->steps[2].char_selection = winner.charId;
+  data->steps[2].char_color_selection = winner.colorId;
+  data->steps[2].timer_seconds = CHAR_SELECTION_SECONDS;
   data->steps[2].selectors = isWinner ? data->char_selectors : data->char_wait_selectors;
   data->steps[2].selector_count = 1;
   data->steps[2].display_icons[0] = CSIcon_Init(gui_assets);
@@ -382,12 +395,13 @@ static void InitCounterpickingSteps(void) {
   data->steps[2].label = InitStepLabel(data->steps[2].display_icons[0], isWinner ? labelYourChar : labelOppChar);
   data->steps[2].arrow = InitStepArrow(data->steps[2].display_icons[0]);
 
+  const GameInfoSelection loser = GetGameInfoSelection(match_state, loserIdx);
   data->steps[3].player_idx = loserIdx;
   data->steps[3].type = GameSetup_Step_Type_CHOOSE_CHAR;
   data->steps[3].required_selection_count = 1;
-  data->steps[3].char_selection = match_state->game_info_block[0x60 + loserIdx * 0x24];
-  data->steps[3].char_color_selection = match_state->game_info_block[0x63 + loserIdx * 0x24];
-  data->steps[3].timer_seconds = 45;
+  data->steps[3].char_selection = loser.charId;
+  data->steps[3].char_color_selection = loser.colorId;
+  data->steps[3].timer_seconds = CHAR_SELECTION_SECONDS;
   data->steps[3].selectors = isWinner ? data->char_wait_selectors : data->char_selectors;
   data->steps[3].selector_count = 1;
   data->steps[3].display_icons[0] = CSIcon_Init(gui_assets);
@@ -464,9 +478,9 @@ static void InitPlayerInfo(u8 align, float xPos, const char *name, const char *c
 
   // Set rank icon
   JOBJ_AddSetAnim(rankIconJobj, slpCss->rankIcons, 0);
-  JOBJ_ForEachAnim(rankIconJobj, 6, 0x400, AOBJ_ReqAnim, 1, (float)rank);  // HSD_TypeMask::TOBJ 0x400
+  JOBJ_ForEachAnim(rankIconJobj, 6, AOBJFLAG_TOBJ, AOBJ_ReqAnim, 1, (float)rank);
   JOBJ_AnimAll(rankIconJobj);
-  JOBJ_ForEachAnim(rankIconJobj, 6, 0x400, AOBJ_StopAnim, 6, 0, 0);
+  JOBJ_ForEachAnim(rankIconJobj, 6, AOBJFLAG_TOBJ, AOBJ_StopAnim, 6, 0, 0);
 
   GObj_AddObject(gobj, 0x4, rankIconJobj);
   GObj_AddGXLink(gobj, GXLink_Common, 1, 129);
@@ -476,7 +490,9 @@ static void InitHeader(void) {
   GameSetup_SceneData *minor_data = data->scene_data;
 
   // Init timer subtext
-  data->timer_subtext_id = Text_AddSubtext(data->text, 0, -1880, "0:30");
+  data->timer_subtext_id = Text_AddSubtext(data->text, 0, -1880, "%d:%02d",
+                                           STAGE_SELECTION_SECONDS / SECONDS_PER_MINUTE,
+                                           STAGE_SELECTION_SECONDS % SECONDS_PER_MINUTE);
   Text_SetScale(data->text, data->timer_subtext_id, 6, 6);
 
   // Init character name subtexts
@@ -572,13 +588,12 @@ static void InitAllSelectorJobjs(void) {
   static const CSIcon_Material unknownCharMats[] = {CSIcon_Material_Question};
   InitSelectorJobjs(unknownCharMats, data->char_wait_selectors, 1);
 
-  u8 charId = match_state->game_info_block[0x60 + match_state->local_player_idx * 0x24];
-  u8 colorId = match_state->game_info_block[0x63 + match_state->local_player_idx * 0x24];
-  colorId = GetVanilaMaxColors(charId) <= colorId ? 0 : colorId;
-  const CSIcon_Material playerCharMats[] = {CSIcon_ConvertCharToMat(charId)};
+  GameInfoSelection local = GetGameInfoSelection(match_state, match_state->local_player_idx);
+  if (local.colorId >= GetVanilaMaxColors(local.charId)) local.colorId = 0;
+  const CSIcon_Material playerCharMats[] = {CSIcon_ConvertCharToMat(local.charId)};
   InitSelectorJobjs(playerCharMats, data->char_selectors, 1);
   CSIcon_SetStockIconVisibility(data->char_selectors[0]->icon, true);
-  StockIcon_SetIcon(data->char_selectors[0]->icon->stock_icon, charId, colorId);
+  StockIcon_SetIcon(data->char_selectors[0]->icon->stock_icon, local.charId, local.colorId);
 }
 
 static void ResetButtonState(u8 is_visible) {
@@ -653,7 +668,7 @@ static void UpdateButtonHoverPos(u64 scrollInputs) {
 static void HandleDisconnectInputs(void) {
   u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
-  if (data->disconnect_frames < 30) {
+  if (data->disconnect_frames < DISCONNECT_INPUT_DELAY_FRAMES) {
     data->disconnect_frames++;
     return;
   }
@@ -942,7 +957,7 @@ static void HandleOpponentStep(void) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   // Check if we've timed out waiting for opponent
-  if (data->timer_frames > 60 * (step->timer_seconds + GRACE_SECONDS + WAIT_TIMEOUT_SECONDS)) {
+  if (data->timer_frames > FRAMES_PER_SECOND * (step->timer_seconds + GRACE_SECONDS + WAIT_TIMEOUT_SECONDS)) {
     // Stop match by disconnecting from opponent
     TerminateConnection();
     return;
@@ -1027,9 +1042,10 @@ static void CompleteCurrentStep(int committed_count) {
     // Default color and char to what was selected last game in case of a timeout with no selection.
     // We don't need to worry about that color not being allowed because the opponent shouldn't
     // be allowed to take it
-    int playerIdx = step->player_idx;
-    int charId = data->match_state->game_info_block[0x60 + 0x24 * playerIdx];
-    int charColorId = data->match_state->game_info_block[0x63 + 0x24 * playerIdx];
+    const u8 playerIdx = step->player_idx;
+    const GameInfoSelection previous = GetGameInfoSelection(data->match_state, playerIdx);
+    int charId = previous.charId;
+    int charColorId = previous.colorId;
 
     if (step->selectors[0]->icon->state.material != CSIcon_Material_Question) {
       charId = CSIcon_ConvertMatToChar(step->selectors[0]->icon->state.material);
@@ -1422,14 +1438,14 @@ static void UpdateHoverDisplays(void) {
 static bool UpdateTimer(void) {
   const GameSetup_Step *step = &data->steps[data->state.step_idx];
 
-  int seconds_elapsed = data->timer_frames / 60;
+  int seconds_elapsed = data->timer_frames / FRAMES_PER_SECOND;
   int seconds_remaining = step->timer_seconds - seconds_elapsed;
   if (seconds_remaining < 0) {
     seconds_remaining = 0;
   }
 
-  int minutes_remaining = seconds_remaining / 60;
-  Text_SetText(data->text, data->timer_subtext_id, "%d:%02d", minutes_remaining, seconds_remaining % 60);
+  int minutes_remaining = seconds_remaining / SECONDS_PER_MINUTE;
+  Text_SetText(data->text, data->timer_subtext_id, "%d:%02d", minutes_remaining, seconds_remaining % SECONDS_PER_MINUTE);
 
   // Set text defaults
   GXColor defaultCol = {255, 255, 255, 255};
@@ -1440,10 +1456,10 @@ static bool UpdateTimer(void) {
 
   const bool isController = step->player_idx == data->match_state->local_player_idx;
   if (isController) {
-    int framesRemaining = step->timer_seconds * 60 - data->timer_frames;
+    int framesRemaining = step->timer_seconds * FRAMES_PER_SECOND - data->timer_frames;
 
-    // Play sound if only 3 seconds remaining (not counting grace period)
-    if (framesRemaining == 60 * PANIC_SECONDS) {
+    // Play the warning once, before the grace period.
+    if (framesRemaining == FRAMES_PER_SECOND * PANIC_SECONDS) {
       SFX_PlayCommon(CommonSound_OFFSCREEN);
     }
 
@@ -1456,8 +1472,7 @@ static bool UpdateTimer(void) {
     }
   }
 
-  // Return that we have run out of time 3 seconds after time runs out
-  return data->timer_frames > 60 * (step->timer_seconds + GRACE_SECONDS);
+  return data->timer_frames > FRAMES_PER_SECOND * (step->timer_seconds + GRACE_SECONDS);
 }
 
 static void ModifySelectorIndex(int change) {

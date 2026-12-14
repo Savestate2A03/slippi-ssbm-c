@@ -4,11 +4,6 @@
 #include "../../../Core/Notifications/Chat/Text.h"
 #include "../../../ExiSlippi.h"
 
-#define CHAT_SOUND_NEW_MESSAGE 0xb7        // Global Sound ID
-#define CHAT_SOUND_BLOCK_MESSAGE 0x3    // Common Sound
-#define CHAT_SOUND_OPEN_WINDOW 0x2        // Common Sound
-#define CHAT_SOUND_CANCEL_MESSAGE 0x0   // Common Sound
-
 #pragma pack(1)
 
 typedef struct OutgoingChatMessageBuffer {

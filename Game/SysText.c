@@ -68,8 +68,8 @@ static const u16 HEX_MAP[] = {
         0x8ad5, 0x967b, 0x96be
 };
 
-#define CHAR_MAP_SIZE (sizeof(CHAR_MAP) / sizeof(CHAR_MAP[0]))
-_Static_assert(CHAR_MAP_SIZE == sizeof(HEX_MAP) / sizeof(HEX_MAP[0]), "SysText character maps must match");
+#define CHAR_MAP_SIZE ARRAY_COUNT(CHAR_MAP)
+_Static_assert(CHAR_MAP_SIZE == ARRAY_COUNT(HEX_MAP), "SysText character maps must match");
 
 static SysText *st_create_with_capacity(int capacity) {
     SysText *text = calloc(sizeof(*text));

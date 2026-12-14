@@ -4,11 +4,12 @@
 #include "Chat.h"
 #include "../../../ExiSlippi.h"
 #include "../../../Common.h"
+#include "../../../Game/Sounds.h"
 
 #include "../../../Core/Notifications/Chat/ChatNotifications.h"
 
-#define CHAT_WINDOW_FRAMES 60*2.5           // 4 seconds at 60fps
-#define CHAT_ALLOW_COMMAND_FRAMES 60*0.2    // 1.5 seconds at 60fps
+#define CHAT_WINDOW_FRAMES 150         // 2.5 seconds at 60fps
+#define CHAT_ALLOW_COMMAND_FRAMES 12   // 0.2 seconds at 60fps
 
 static GOBJ *_chatMainGOBJ = NULL;
 static GOBJ *_chatWindowGOBJ = NULL;
@@ -143,7 +144,7 @@ static void UpdateChatWindow(GOBJ *gobj) {
 //            OSReport("chatInput: %i, a: 0x%x\n", chatInput->input, chatCommand);
             SendOutgoingChatCommand(chatCommand);
             CloseChatWindow(jobj, data);
-            SFX_PlayRaw(0xb7, 127, 64, 0, 0); // Play a sound indicating a new message was sent
+            SFX_PlayRaw(CHAT_SOUND_NEW_MESSAGE, 127, 64, 0, 0);
             return;
         } else {
             data->delayedFrames = 0; // Reset frames counter
@@ -201,7 +202,7 @@ static ChatInput *PadGetChatInput(bool checkForCommands) {
     // pressed the button 
     HSD_Pad *pad = PadGet(stc_css_hmnport, PADGET_ENGINE);
 
-    for (int i = 0; i < sizeof(normalInputs) / sizeof(int); i++) {
+    for (unsigned int i = 0; i < ARRAY_COUNT(normalInputs); i++) {
         int inputToCheck = normalInputs[i];
         if (pad->down & inputToCheck) {
             //OSReport("PadGetChatInput %i\n", inputToCheck);
@@ -214,7 +215,7 @@ static ChatInput *PadGetChatInput(bool checkForCommands) {
     // return input if we should not check for window commands
     if (!checkForCommands) return input;
 
-    for (int i = 0; i < sizeof(windowCommands) / sizeof(int); i++) {
+    for (unsigned int i = 0; i < ARRAY_COUNT(windowCommands); i++) {
         int inputToCheck = windowCommands[i];
         if (pad->down & inputToCheck) {
             //OSReport("PadGetChatInput %i\n", inputToCheck);

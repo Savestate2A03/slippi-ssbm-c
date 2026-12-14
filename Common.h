@@ -8,6 +8,10 @@
 
 #define NULL ((void *)0)
 #define spawn(X) calloc(sizeof(X))
+#define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
+
+#define FRAMES_PER_SECOND 60
+#define SECONDS_PER_MINUTE 60
 
 bool GOBJ_IsAlive(GOBJ* gobj);
 void JOBJ_SetAllAlpha(JOBJ *jobj, float alpha);

@@ -4,6 +4,7 @@
 #include "ChatNotifications.h"
 #include "Text.h"
 #include "../../../Common.h"
+#include "../../../Game/Sounds.h"
 
 // Forward-declared local functions
 static void UpdateChatNotifications(GOBJ *gobj);
@@ -172,7 +173,7 @@ static const char *GetChatPlayerName(const ExiSlippi_MatchState_Response *msrb, 
         msrb->p4_name
     };
 
-    if ((unsigned int)playerIndex >= sizeof(playerNames) / sizeof(playerNames[0]))
+    if ((unsigned int)playerIndex >= ARRAY_COUNT(playerNames))
         return NULL;
 
     return playerIndex == msrb->local_player_idx ? msrb->local_name : playerNames[playerIndex];

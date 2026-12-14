@@ -16,11 +16,18 @@
 
 #define STRIKE_STAGE_SELECTOR_COUNT 5
 #define CP_STAGE_SELECTOR_COUNT 6
+#define MAX_TIEBREAK_GAMES 5
 
+#define COLOR_SELECTION_SECONDS 25
+#define STAGE_SELECTION_SECONDS 30
+#define FINAL_STRIKE_SECONDS 10
+#define CHAR_SELECTION_SECONDS 45
 #define GRACE_SECONDS 3
 #define WARN_SECONDS 10
 #define PANIC_SECONDS 3
 #define WAIT_TIMEOUT_SECONDS 15
+#define TERMINATION_TIMEOUT_SECONDS 15
+#define DISCONNECT_INPUT_DELAY_FRAMES 30
 
 // This struct is defined in asm via directives and has no padding, so we need to use pack(1)
 #pragma pack(1)
