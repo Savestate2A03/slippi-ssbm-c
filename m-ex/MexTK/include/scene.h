@@ -23,8 +23,6 @@ struct SceneInfo
     u8 minor_prev; // 0x5
 };
 
-static SceneInfo *stc_scene_info = 0x80479D30;
-
 void Scene_ExitMinor(); // run this to cause a minor scene change, usually ran in scene think!
 
 #endif

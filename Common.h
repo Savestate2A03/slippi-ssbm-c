@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <mex.h>
+#include "R13.h"
 
 //#define LOCAL_TESTING
 
@@ -57,14 +58,10 @@ void JOBJ_SetAllAlpha(JOBJ *jobj, float alpha) {
 }
 
 void JOBJ_SetMatFrame(JOBJ* jobj, float frame) {
-JOBJ_ForEachAnim(jobj, 0x6, 0x400, AOBJ_ReqAnim, 1, frame);
-JOBJ_AnimAll(jobj);
-JOBJ_ForEachAnim(jobj, 0x6, 0x400, AOBJ_StopAnim, 6, 0, 0);
+    JOBJ_ForEachAnim(jobj, 0x6, 0x400, AOBJ_ReqAnim, 1, frame);
+    JOBJ_AnimAll(jobj);
+    JOBJ_ForEachAnim(jobj, 0x6, 0x400, AOBJ_StopAnim, 6, 0, 0);
 }
-// TODO: set in melee.link
-void *(*MOBJ_SetFlags)(MOBJ *mobj, u32 flags) = 0x80362D38;
-// TODO: set in melee.link
-void *(*MOBJ_ClearFlags)(MOBJ *mobj, u32 flags) = 0x80362D50;
 
 /**
  * Creates a Text and allows setting custom gx link and priority
@@ -77,14 +74,14 @@ void *(*MOBJ_ClearFlags)(MOBJ *mobj, u32 flags) = 0x80362D50;
  */
 Text* Text_CreateTextWithGX(int SisIndex, int canvasID, u8 gx_link, u8 gx_pri){
     // Update GX link and pri that this is going to be created with
-    stc_textcanvas_first[0]->gx_link = gx_link;
-    stc_textcanvas_first[0]->gx_pri = gx_pri;
+    stc_textcanvas_first->gx_link = gx_link;
+    stc_textcanvas_first->gx_pri = gx_pri;
 
     Text* text = Text_CreateText(SisIndex, canvasID);
 
     // restore gx link and pri
-    stc_textcanvas_first[0]->gx_link = 1;
-    stc_textcanvas_first[0]->gx_pri = 128;
+    stc_textcanvas_first->gx_link = 1;
+    stc_textcanvas_first->gx_pri = 128;
     return text;
 }
 

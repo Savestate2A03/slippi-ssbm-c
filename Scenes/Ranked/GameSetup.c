@@ -1,6 +1,6 @@
 #include "GameSetup.h"
 
-#include "../../../Slippi.h"
+#include "../../Slippi.h"
 #include "../../Components/Button.h"
 #include "../../Components/CharStageBoxSelector.h"
 #include "../../Components/CharStageIcon.h"
@@ -75,8 +75,7 @@ void minor_load(GameSetup_SceneData *minor_data) {
   cam_gobj->cobj_links = (1 << 0) + (1 << 1) + (1 << 2) + (1 << 3) + (1 << 4);
 
   // store cobj to static pointer, needed for MainMenu_CamRotateThink
-  void **stc_cam_cobj = (R13 + (-0x4ADC));
-  *stc_cam_cobj = gui_assets->cobjs[0];
+  stc_css_cobjdesc = gui_assets->cobjs[0];
 
   // create fog
   GOBJ *fog_gobj = GObj_Create(14, 2, 0);
@@ -616,8 +615,7 @@ void UpdateButtonHoverPos(u64 scrollInputs) {
 }
 
 void HandleDisconnectInputs() {
-  u8 port = R13_U8(-0x5108);
-  u64 downInputs = Pad_GetDown(port);
+  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
   if (data->disconnect_frames < 30) {
     data->disconnect_frames++;
@@ -632,9 +630,8 @@ void HandleDisconnectInputs() {
 }
 
 void HandleStageInputs(GameSetup_Step *step) {
-  u8 port = R13_U8(-0x5108);
-  u64 scrollInputs = Pad_GetRapidHeld(port);  // long delay between initial triggers, then frequent
-  u64 downInputs = Pad_GetDown(port);
+  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
+  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
   if (data->state.selector_idx >= 0) {
     ////////////////////////////////
@@ -730,9 +727,8 @@ void HandleStageInputs(GameSetup_Step *step) {
 }
 
 void HandleCharacterInputs(GameSetup_Step *step) {
-  u8 port = R13_U8(-0x5108);
-  u64 scrollInputs = Pad_GetRapidHeld(port);  // long delay between initial triggers, then frequent
-  u64 downInputs = Pad_GetDown(port);
+  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
+  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
   // If char picker dialog is open, don't process inputs here. The callback function
   // OnCharSelectionComplete will be used to return to the button state

@@ -181,22 +181,21 @@ ChatInput *PadGetChatInput(bool checkForCommands) {
     };
 
     // Inputs to be check additionally when window is open
-    int *windowCommands[1] = {
+    int windowCommands[1] = {
         PAD_BUTTON_B,
     };
 
     // Check each player if matches any of the allowed commands
     // if found, return the ChatInput object with info on who
     // pressed the button 
-    int playerIndex = ACCESS_U8(stc_css_hmnport);
-    HSD_Pad *pad = PadGet(playerIndex, PADGET_ENGINE);
+    HSD_Pad *pad = PadGet(stc_css_hmnport, PADGET_ENGINE);
 
     for (int i = 0; i < sizeof(normalInputs) / sizeof(int); i++) {
         int inputToCheck = normalInputs[i];
         if (pad->down & inputToCheck) {
             //OSReport("PadGetChatInput %i\n", inputToCheck);
             input->input = inputToCheck;
-            input->playerIndex = playerIndex;
+            input->playerIndex = stc_css_hmnport;
             return input;
         }
     }
@@ -209,7 +208,7 @@ ChatInput *PadGetChatInput(bool checkForCommands) {
         if (pad->down & inputToCheck) {
             //OSReport("PadGetChatInput %i\n", inputToCheck);
             input->input = inputToCheck;
-            input->playerIndex = playerIndex;
+            input->playerIndex = stc_css_hmnport;
             return input;
         }
     }

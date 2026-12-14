@@ -9,8 +9,7 @@
 #include "SheikSelector.c"
 
 bool IsRankedMode() {
-  u8 onlineMode = R13_U8(R13_OFFSET_ONLINE_MODE);
-  return onlineMode == 0;
+  return stc_slippi_online_mode == 0;
 }
 
 void UpdateOnlineCSS() {

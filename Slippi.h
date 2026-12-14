@@ -7,6 +7,7 @@
 
 #include "ExiSlippi.h"
 #include "Extras.h"
+#include "R13.h"
 
 #define PACK true
 #define ALIGN true
@@ -20,21 +21,6 @@
 #ifndef ALIGNED
 #define ALIGNED(X) __attribute__((aligned(X)))
 #endif
-
-#define R13_OFFSET_ODB_ADDR -0x49e4                  // Online data buffer
-#define R13_OFFSET_SB_ADDR -0x503C                   // Scene buffer, persists throughout scenes
-#define R13_OFFSET_ONLINE_MODE -0x5060               // Byte, Selected online mode
-#define R13_OFFSET_APP_STATE -0x505F                 // Byte, App state / online status
-#define R13_OFFSET_FORCE_MENU_CLEAR -0x505E          // Byte, Force menu clear
-#define R13_OFFSET_NAME_ENTRY_MODE -0x505D           // Byte, 0 = normal, 1 = connect code
-#define R13_OFFSET_SWITCH_TO_ONLINE_SUBMENU -0x49ec  // Function used to switch
-#define R13_OFFSET_CALLBACK -0x5018                  // Callback address
-#define R13_OFFSET_ISPAUSE -0x5038                   // byte, client paused bool (originally used for tournament mode @ 8019b8e4)
-#define R13_OFFSET_ISWINNER -0x5037                  // byte, used to know if the player won the previous match
-#define R13_OFFSET_CHOSESTAGE -0x5036                // bool, used to know if the player has selected a stage
-#define R13_OFFSET_NAME_ENTRY_INDEX_FLAG -0x5035     // byte, set to 1 if just entered name entry. Rsts direct code index.
-#define R13_OFFSET_USE_PREMADE_TEXT -0x5014          // bool, used to make Text_CopyPremadeTextDataToStruct load text data from dolphin
-#define R13_OFFSET_ISWIDESCREEN -0x5020              // bool, used to make Text_CopyPremadeTextDataToStruct load text data from dolphin
 
 // ###############################################################################
 //  EXI COMMAND Definitions
@@ -195,14 +181,14 @@ int GetRemotePlayerCount() {
  * Checks if on Online CSS
  * */
 bool IsSlippiOnlineCSS() {
-  return stc_scene_info->minor_curr == MNRKIND_TITLE && stc_scene_info->major_curr == MJRKIND_HANYUTESTCSS;
+  return stc_css_scene_info.minor_curr == MNRKIND_TITLE && stc_css_scene_info.major_curr == MJRKIND_HANYUTESTCSS;
 }
 
 /**
  * Checks if on CSS Name Entry Screen
  */
 bool IsOnCSSNameEntryScreen() {
-  return ACCESS_U8(stc_css_exitkind);
+  return stc_css_exitkind != 0;
 }
 
 /**
@@ -217,8 +203,7 @@ bool isConnected() {
  * Checks if game is on widescreen mode
  * */
 bool isWidescreen() {
-  bool res = R13_INT(R13_OFFSET_ISWIDESCREEN);
-  return res;
+  return stc_slippi_is_widescreen != 0;
 }
 
 #endif  // SLIPPI_H

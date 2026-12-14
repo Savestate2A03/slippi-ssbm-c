@@ -3,25 +3,14 @@
 // TODO: See if unused variables in this file can be removed...
 #pragma GCC diagnostic ignored "-Wunused-variable" // there's a few of 'em in here
 
-u8 GetPlayerIndex() {
-  return R13_U8(PLAYER_IDX_R13_OFFSET);
-}
-
-CSSData *GetCSSData() {
-  return R13_PTR(CSS_DATA_R13_OFFSET);
-}
-
 void SetSelectedChar(u8 ckind) {
-  u8 playerIndex = GetPlayerIndex();
-  CSSData *CssData = GetCSSData();
-  CssData->data.data.players[playerIndex].c_kind = ckind;
+  stc_css_minorscene->data.data.players[stc_css_hmnport].c_kind = ckind;
 
   // Change nametag to say Sheik or Zelda
-  CSSIcon *iconData = 0x803f0cc8;
-  iconData->char_kind = ckind;
+  stc_css_icon_data.char_kind = ckind;
 
-  SFX_getCharacterNameAnnouncer(ckind);
-  CSS_CursorHighlightUpdateCSPInfo(0);
+  CSS_PlayFighterName(ckind);
+  CSS_UpdateCSP(0);
 }
 
 u8 GetSelectedChar() {
@@ -124,8 +113,7 @@ void UpdateSheikSelector() {
   JOBJ_SetAllAlpha(selectorJobj, 1.f);
 
   // Get inputs and cursor pos
-  u8 port = GetPlayerIndex();
-  u64 downInputs = Pad_GetDown(port);
+  u64 downInputs = Pad_GetDown(stc_css_hmnport);
   Vec2 cursorPos = GetCursorPos();
 
   bool sheikHovered = false;

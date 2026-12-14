@@ -222,8 +222,8 @@ Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg) {
     float y = -23.25f + (msg->id * 3.2f);
 
     // Hack the text alloc info to use a different gx
-    stc_textcanvas_first[0]->gx_link = 3;
-    stc_textcanvas_first[0]->gx_pri = 129;
+    stc_textcanvas_first->gx_link = 3;
+    stc_textcanvas_first->gx_pri = 129;
 
     Text *text = Text_CreateText2(0, 0, x, y, 5.0f, 20.0f, 20.0f);
     text->hidden = true; // hide by default
@@ -233,21 +233,21 @@ Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg) {
     text->text_start = (u8*)textData->chars;
 
     // Restore original gx
-    stc_textcanvas_first[0]->gx_link = 1;
-    stc_textcanvas_first[0]->gx_pri = 0x80;
+    stc_textcanvas_first->gx_link = 1;
+    stc_textcanvas_first->gx_pri = 0x80;
 
     return text;
 }
 
 Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg) {
     // Hack the text alloc info to use a different gx
-    stc_textcanvas_first[0]->gx_link = 3;
-    stc_textcanvas_first[0]->gx_pri = 129;
+    stc_textcanvas_first->gx_link = 3;
+    stc_textcanvas_first->gx_pri = 129;
     float x = isWidescreen() ? -44.5f : -29.5f;
     Text *text = CreateSlippiPremadeText(msg->playerIndex + 1, msg->messageId, 0, x, -23.25f + (msg->id * 3.2f),
                                          5.0f, 0.04f);
-    stc_textcanvas_first[0]->gx_link = 1;
-    stc_textcanvas_first[0]->gx_pri = 0x80;
+    stc_textcanvas_first->gx_link = 1;
+    stc_textcanvas_first->gx_pri = 0x80;
 
     text->hidden = true; // hide by default
 

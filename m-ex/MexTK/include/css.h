@@ -2,10 +2,12 @@
 #define MEX_H_CSS
 
 #include "datatypes.h"
+#include "scene.h"
 
-static s8 *stc_css_hmnport = 0x804D68C0; // -0x49B0
-static u8 *stc_css_exitkind = 0x804D6CF6; // -0x49AA
+extern SceneInfo stc_css_scene_info;
 
 void MainMenu_CamRotateThink(GOBJ *gobj);
+void CSS_UpdateCSP(int ply);
+void CSS_PlayFighterName(int ext_id);
 
 #endif

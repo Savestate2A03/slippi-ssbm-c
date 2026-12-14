@@ -5,6 +5,7 @@
 
 #include "../Files.h"
 #include "../Game/Sounds.h"
+#include "../R13.h"
 #include <mex.h>
 #include "CharStageIcon.h"
 
@@ -31,9 +32,8 @@ static void _InputsThink(GOBJ *gobj) {
     return;
   }
 
-  u8 port = R13_U8(-0x5108);
-  u64 scrollInputs = Pad_GetRapidHeld(port);  // long delay between initial triggers, then frequent
-  u64 downInputs = Pad_GetDown(port);
+  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
+  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
   if (downInputs & HSD_BUTTON_A) {
     SFX_PlayCommon(CommonSound_ACCEPT);  // Play "accept" sound

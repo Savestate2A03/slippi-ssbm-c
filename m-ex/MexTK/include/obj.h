@@ -192,6 +192,9 @@ void GObj_AddUserData(GOBJ *gobj, int userDataKind, void *destructor, void *user
 void GOBJ_InitCamera(GOBJ *gobj, void *cb, int gx_pri);
 void GObj_Anim(GOBJ *gobj);
 
+void MOBJ_SetFlags(MOBJ *mobj, u32 flags);
+void MOBJ_ClearFlags(MOBJ *mobj, u32 flags);
+
 void GXLink_Common(GOBJ *gobj, int pass);
 void GXLink_LObj(GOBJ *gobj, int pass);
 void GXLink_Fog(GOBJ *gobj, int pass);

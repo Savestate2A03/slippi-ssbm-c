@@ -712,6 +712,8 @@
 803620a4:HSD_SetupChannel
 803623d0:HSD_StateSetNumChans
 803624d8:HSD_StateInitTev
+80362d38:MOBJ_SetFlags
+80362d50:MOBJ_ClearFlags
 80362e98:MOBJ_ReqAnim
 803630fc:MObj_Anim
 80363b8c:MOBJ_SetToonTextureImage
@@ -859,11 +861,15 @@
 803d7094:MEX_GetData
 803d709c:MEX_LoadRelArchive
 803f0a48:stc_css_data
+803f0cc8:stc_css_icon_data
+80479d30:stc_css_scene_info
 804a0bc0:stc_css_cursors
 804a0bd0:stc_css_pucks
 804c20bc:stc_css_pad
 804d50c8:stc_css_unkarr
 804d6598:stc_menu_singeplyport
+804d6640:stc_slippi_online_mode
+804d6680:stc_slippi_is_widescreen
 804d68c0:stc_css_singeplyport
 804d6bc4:stc_css_cobjdesc
 804d6cb0:stc_css_minorscene
@@ -892,4 +898,5 @@
 804d6cf7:stc_css_is_ready_timer
 804d6cf8:stc_css_regtagnum
 804d6cf9:stc_css_name_ply
+804d797c:stc_textcanvas_first
 cc008000:gx_pipe

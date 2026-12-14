@@ -15,7 +15,6 @@
 #include "include/inline.h"
 #include "include/math.h"
 #include "include/obj.h"
-#include "include/offsets.h"
 #include "include/scene.h"
 #include "include/stage.h"
 #include "include/text.h"

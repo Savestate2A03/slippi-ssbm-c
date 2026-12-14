@@ -144,10 +144,10 @@ BUILD_SCENE() {
     for SOURCE in "$@"; do
         OBJECT=${SOURCE##*/}
         OBJECT="$SCENE_DIR/${OBJECT%.c}.o"
-        "${COMMANDS[GCC]}" -MMD -MP -MF "${OBJECT%.o}.d" \
-            -O2 -Wall -Wsystem-headers -DGEKKO -mogc -mcpu=750 -meabi -mhard-float \
-            -Wno-int-conversion -Wno-switch -nostdlib \
-            -I"$SCENE_DIR" \
+        "${COMMANDS[GCC]}" \
+            -MMD -MP -MF "${OBJECT%.o}.d" -O2 -Wall -Wsystem-headers \
+            -DGEKKO -mogc -mcpu=750 -meabi -mhard-float \
+            -Wno-switch -nostdlib -I"$SCENE_DIR" \
             -isystem "$MEXTK_DIR" -isystem "$MEXTK_DIR/include" \
             -fpermissive "${EXTRA_GCC_FLAGS[@]}" -c "$SOURCE" -o "$OBJECT"
         OBJECTS+=("$OBJECT")

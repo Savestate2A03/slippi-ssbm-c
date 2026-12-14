@@ -176,9 +176,6 @@ typedef struct CSSPlayerData {
   Vec2 position;
 } CSSPlayerData;
 
-int CSS_DATA_R13_OFFSET = -0x49F0;
-int PLAYER_IDX_R13_OFFSET = -0x49B0;
-
 const float SELECTOR_CENTER_X = -13.f;
 const float SELECTOR_CENTER_Y = -21.25f;
 
@@ -194,8 +191,7 @@ bool isInNameEntry = false;
 GOBJ *selectorGobj;
 JOBJ *selectorJobj;
 
+extern CSSIcon stc_css_icon_data;
+
 void InitSheikSelector();
 void UpdateSheikSelector();
-
-void *(*SFX_getCharacterNameAnnouncer)(int char_id) = 0x80168c5c;
-void *(*CSS_CursorHighlightUpdateCSPInfo)(u8 port) = 0x8025db34;

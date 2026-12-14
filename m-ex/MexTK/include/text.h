@@ -79,6 +79,4 @@ void Text_SetPosition(Text *text, int subtext, float x, float y);
 void Text_SetText(Text *text, int subtext, char *string, ...);
 void Text_SetSisText(Text *text, int text_index);
 
-static TextCanvas **stc_textcanvas_first = (TextCanvas **)(R13 + (-0x3d24));
-
 #endif
