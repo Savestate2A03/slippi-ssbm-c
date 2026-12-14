@@ -21,11 +21,16 @@ typedef struct {
   int rating;
 } RankSubtextIDs;
 
+typedef struct {
+  SlippiRank current;
+  SlippiRank previous;
+} RankTransition;
+
 // Forward-declared local functions
 static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank);
 static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status);
 static void UpdateRankChangeAnim(void);
-static void UpdateRatingChange(void);
+static void UpdateRatingChange(RankTransition ranks);
 
 /* static const variables */
 static const float LOW_RATING_THRESHOLD = 10.f;
@@ -57,6 +62,8 @@ static const char* RANK_STRINGS[] = {
     "MASTER 3",
     "GRANDMASTER",
 };
+_Static_assert(sizeof(RANK_STRINGS) / sizeof(RANK_STRINGS[0]) == RANK_COUNT, "Missing rank label");
+
 // note: the strings themselves are mutable despite the pointer
 //       array itself being immutable. this is due to the same
 //       reason as to why QUESTION_MARKS isn't static const (see below)
@@ -100,6 +107,20 @@ static GXColor COLORS[GXCOLOR_MAX] = {
 
 static bool IsRankedMode(void) {
   return stc_slippi_online_mode == 0;
+}
+
+static RankTransition GetDisplayRanks(const ExiSlippi_GetRank_Response* resp) {
+  const int current = resp->rank;
+  if (current < 0 || current >= RANK_COUNT) {
+    return (RankTransition){RANK_UNRANKED, RANK_UNRANKED};
+  }
+
+  const int previous = current - resp->rankChange;
+  const SlippiRank rank = (SlippiRank)current;
+  return (RankTransition){
+      .current = rank,
+      .previous = previous >= 0 && previous < RANK_COUNT ? (SlippiRank)previous : rank,
+  };
 }
 
 static void GetRankInfo(ExiSlippi_GetRank_Response* resp) {
@@ -164,9 +185,11 @@ void InitRankInfo(void) {
 
   // If we are coming from in-game, we should show the current rank in the data at the start because we haven't
   // loaded the new rank data yet. We only show prev rank at the start once we've loaded the new data.
-  InitRankIcon(dt->SlpCSSDatAddress, rankInfoResp->rank);
+  const SlippiRank rank = GetDisplayRanks(rankInfoResp).current;
+  
+  InitRankIcon(dt->SlpCSSDatAddress, rank);
   InitRankInfoText(
-      rankInfoResp->rank,
+      rank,
       rankInfoResp->ratingOrdinal,
       rankInfoResp->ratingUpdateCount,
       rankInfoResp->status);
@@ -190,7 +213,7 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
   // If fetching and we have no rank yet, show question marks
   // This will show them both while we are in pending or if a fetch failed. That's fine
   bool isFetching = status == RankInfo_FetchStatus_FETCHING;
-  if (isFetching && rank == 0) {
+  if (isFetching && rank == RANK_UNRANKED) {
     // Gray out rating text if elo is pending
     Text_SetText(rankText, rankSubtexts.rating, QUESTION_MARKS);  // Show question mark if match data is unreported
     Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_GRAY]);
@@ -279,7 +302,8 @@ void UpdateRankInfo(void) {
   // Make sure the rank info is up to date
   GetRankInfo(rankInfoResp);
 
-  u8 responseStatus = rankInfoResp->status;
+  const RankInfo_FetchStatus responseStatus = rankInfoResp->status;
+  const RankTransition ranks = GetDisplayRanks(rankInfoResp);
 
   if (responseStatus == RankInfo_FetchStatus_FETCHED) {
     bool isPlaced = rankInfoResp->ratingUpdateCount >= PLACEMENT_THRESHOLD;
@@ -298,17 +322,15 @@ void UpdateRankInfo(void) {
 
       // Here we load the "previous" values because we are about to transition from those to the current.
       uint matchesPlayed = rankInfoResp->ratingUpdateCount;
-      u8 prevRank = rankInfoResp->rank - rankInfoResp->rankChange;
       float prevRating = rankInfoResp->ratingOrdinal - rankInfoResp->ratingChange;
-      SetRankIcon(prevRank);
-      SetRankText(prevRank, prevRating, matchesPlayed, responseStatus);
+      SetRankIcon(ranks.previous);
+      SetRankText(ranks.previous, prevRating, matchesPlayed, responseStatus);
 
       // Clear loader
       Text_SetText(rankText, rankSubtexts.loader, "");
     } else if (isPlaced) {
-      UpdateRatingChange();
-      int rankChange = rankInfoResp->rankChange;
-      if (rankChange != 0) {
+      UpdateRatingChange(ranks);
+      if (ranks.current != ranks.previous) {
         UpdateRankChangeAnim();
       }
     }
@@ -333,14 +355,14 @@ void UpdateRankInfo(void) {
 
     // Prevent error logic from looping, allow rank initialization again
     lastExecutedStatus = LAST_EXECUTED_STATUS_ERROR;
-  } else if (rankInfoResp->status == RankInfo_FetchStatus_FETCHING) {
+  } else if (responseStatus == RankInfo_FetchStatus_FETCHING) {
     // Initialize fetching state
     if (lastExecutedStatus != LAST_EXECUTED_STATUS_FETCHING) {
       // Set the rank icon and text values based on what data we previously had. That means loading
       // the "current" values because we haven't loaded the new stuff yet.
       uint matchesPlayed = rankInfoResp->ratingUpdateCount;
-      SetRankIcon(rankInfoResp->rank);
-      SetRankText(rankInfoResp->rank, rankInfoResp->ratingOrdinal, matchesPlayed, responseStatus);
+      SetRankIcon(ranks.current);
+      SetRankText(ranks.current, rankInfoResp->ratingOrdinal, matchesPlayed, responseStatus);
 
       // Set loader position
       float loaderPosX = -640.f + (lastRatingTextLen * 60.f);
@@ -378,10 +400,10 @@ static int GetRatingChangeSFX(float ratingChange /* unused */) {
   }
 }
 
-static int GetRankChangeSFX(void) {
-  if (rankInfoResp->rankChange > 0) {
+static int GetRankChangeSFX(RankTransition ranks) {
+  if (ranks.current > ranks.previous) {
     return RANK_UP_SMALL;
-  } else if (rankInfoResp->rankChange < 0) {
+  } else if (ranks.current < ranks.previous) {
     return RANK_DOWN_SMALL;
   } else {
     return 0xD0;
@@ -398,7 +420,7 @@ static void UpdateRankChangeAnim(void) {
   }
 }
 
-static void UpdateRatingChange(void) {
+static void UpdateRatingChange(RankTransition ranks) {
   // Increment rating ordinal text
   if (ratingUpdateTimer % 2 == 1 && ratingUpdateTimer < ratingChangeLen) {
     // Calculate rating increment for counting effect
@@ -427,7 +449,7 @@ static void UpdateRatingChange(void) {
 
   if (ratingUpdateTimer == ratingChangeLen + RANK_CHANGE_LEN) {
     // Play sound for rank up / down
-    SFX_PlayRaw(GetRankChangeSFX(), 255, 64, 0, 0);
+    SFX_PlayRaw(GetRankChangeSFX(ranks), 255, 64, 0, 0);
   }
 
   if (ratingUpdateTimer < ratingChangeLen + RANK_CHANGE_LEN + RATING_NOTIFICATION_LEN) {
@@ -459,14 +481,13 @@ static void UpdateRatingChange(void) {
       }
 
       // Set new rank icon and text
-      if (rankInfoResp->rankChange != 0) {
+      if (ranks.current != ranks.previous) {
         // Update rank icon
-        u8 newRank = rankInfoResp->rank;
-        SetRankIcon(newRank);
+        SetRankIcon(ranks.current);
         // Update rank text
         float newRating = rankInfoResp->ratingOrdinal;
         uint matchesPlayed = rankInfoResp->ratingUpdateCount;
-        SetRankText(newRank, newRating, matchesPlayed, RankInfo_FetchStatus_FETCHED);
+        SetRankText(ranks.current, newRating, matchesPlayed, RankInfo_FetchStatus_FETCHED);
       }
     }
 

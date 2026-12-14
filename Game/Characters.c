@@ -1,6 +1,6 @@
 #include "Characters.h"
 
-u8 IsMatchingSelection(u8 charId1, u8 charColor1, u8 charId2, u8 charColor2) {
+bool IsMatchingSelection(u8 charId1, u8 charColor1, u8 charId2, u8 charColor2) {
   // Convert sheiks to zelda for comparison
   if (charId1 == CKIND_SHEIK) {
     charId1 = CKIND_ZELDA;

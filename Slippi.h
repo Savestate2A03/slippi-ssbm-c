@@ -76,7 +76,7 @@ typedef enum MatchmakingConnectionState {
 
 typedef struct SlippiCSSDataTable {
   ExiSlippi_MatchState_Response* msrb;
-  void* SlpCSSDatAddress;
+  struct SlpCSSDesc* SlpCSSDatAddress;
   Text* textStructAddress;
   u8 spinner1;
   u8 spinner2;

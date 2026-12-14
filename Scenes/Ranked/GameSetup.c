@@ -35,14 +35,14 @@ static void PrepareCurrentStep(void);
 static void UpdateTimeline(void);
 static void ShowDisconnectedMessage(void);
 static void UpdateHoverDisplays(void);
-static u8 UpdateTimer(void);  // Returns bool indicating if time is elapsed
+static bool UpdateTimer(void);
 static void IncrementSelectorIndex(void);
 static void DecrementSelectorIndex(void);
 static void ResetSelectorIndex(void);
 static void OnCharSelectionComplete(CharPickerDialog *cpd, bool is_selection);
 static u8 GetNextColor(u8 charId, u8 colorId, int incr);
 static u8 GetVanilaMaxColors(u8 charId);
-static u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx);
+static bool IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx);
 
 static void LoopAnim(AOBJ *aobj) {
   AOBJ_SetFlags(aobj, AOBJ_LOOP);
@@ -247,7 +247,7 @@ static void InitStrikingSteps(void) {
   charCol1 = GetVanilaMaxColors(char1) <= charCol1 ? 0 : charCol1;
   charCol2 = GetVanilaMaxColors(char2) <= charCol2 ? 0 : charCol2;
 
-  u8 isColorMatch = IsMatchingSelection(char1, charCol1, char2, charCol2);
+  const bool isColorMatch = IsMatchingSelection(char1, charCol1, char2, charCol2);
   if (isColorMatch) {
     // Add this ban to scene data, this color will be banned for the duration of the set
     data->scene_data->color_ban_active = 1;
@@ -492,7 +492,7 @@ static void InitHeader(void) {
   TurnIndicator_SetPos(data->turn_indicators[1], (Vec3){6, 17.9, 0});
 
   // Allocate memory for storing game result components
-  data->game_results = calloc(minor_data->max_games * sizeof(u32));
+  data->game_results = calloc(minor_data->max_games * sizeof(*data->game_results));
 
   // Init game score. Need to make the correct number of elements
   float gap = 2.2;
@@ -848,7 +848,7 @@ static void InputsThink(GOBJ *gobj) {
     return;
   }
 
-  u8 is_time_elapsed = UpdateTimer();
+  const bool is_time_elapsed = UpdateTimer();
 
   // Check if this step is player controlled or if we are waiting for the opponent
   if (step->player_idx != data->match_state->local_player_idx) {
@@ -887,9 +887,9 @@ static void TerminateConnection(void) {
 
 // Returns whether the stage is one of this step's stages and is still available, meaning it has not
 // been struck, banned or removed by Dave's stupid rule
-static u8 IsStageAvailable(GameSetup_Step *step, int stageId) {
+static bool IsStageAvailable(const GameSetup_Step *step, int stageId) {
   for (int i = 0; i < step->selector_count; i++) {
-    CSBoxSelector *bs = step->selectors[i];
+    const CSBoxSelector *bs = step->selectors[i];
     if (CSIcon_ConvertMatToStage(bs->icon->state.material) == stageId) {
       return !bs->state.is_disabled;
     }
@@ -901,7 +901,7 @@ static u8 IsStageAvailable(GameSetup_Step *step, int stageId) {
 // The opponent's client could be modified to send selections the rules don't allow, so check them
 // against the same rules this client follows when making them. Must run before the response is
 // copied into the step, the color check compares against the step's original character
-static u8 IsOpponentStepLegal(GameSetup_Step *step, ExiSlippi_FetchStep_Response *resp) {
+static bool IsOpponentStepLegal(const GameSetup_Step *step, const ExiSlippi_FetchStep_Response *resp) {
   switch (step->type) {
     case GameSetup_Step_Type_REMOVE_STAGE:
     case GameSetup_Step_Type_CHOOSE_STAGE:
@@ -1419,8 +1419,8 @@ static void UpdateHoverDisplays(void) {
   }
 }
 
-static u8 UpdateTimer(void) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+static bool UpdateTimer(void) {
+  const GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   int seconds_elapsed = data->timer_frames / 60;
   int seconds_remaining = step->timer_seconds - seconds_elapsed;
@@ -1438,7 +1438,7 @@ static u8 UpdateTimer(void) {
   // Increment frame timer
   data->timer_frames++;
 
-  u8 isController = step->player_idx == data->match_state->local_player_idx;
+  const bool isController = step->player_idx == data->match_state->local_player_idx;
   if (isController) {
     int framesRemaining = step->timer_seconds * 60 - data->timer_frames;
 
@@ -1567,9 +1567,9 @@ static u8 GetVanilaMaxColors(u8 charId) {
   }
 }
 
-static u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx) {
+static bool IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx) {
   // Check persistent color ban (in the case the same color was picked in double blind)
-  u8 colorBanActive = data->scene_data->color_ban_active;
+  const bool colorBanActive = data->scene_data->color_ban_active;
   u8 bannedColorChar = data->scene_data->color_ban_char;
   u8 bannedColorId = data->scene_data->color_ban_color;
   if (colorBanActive && IsMatchingSelection(charId, colorId, bannedColorChar, bannedColorId)) {
@@ -1578,13 +1578,13 @@ static u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx) {
 
   // Check to make sure the current player is not picking a color picked by the opponent
   for (int i = 0; i < data->step_count; i++) {
-    GameSetup_Step *s = &data->steps[i];
+    const GameSetup_Step *s = &data->steps[i];
 
     if (s->player_idx == playerIdx) {
       continue;
     }
 
-    u8 isCharStep = s->type == GameSetup_Step_Type_CHOOSE_CHAR || s->type == GameSetup_Step_Type_CHOOSE_COLOR;
+    const bool isCharStep = s->type == GameSetup_Step_Type_CHOOSE_CHAR || s->type == GameSetup_Step_Type_CHOOSE_COLOR;
     if (!isCharStep) {
       continue;
     }
