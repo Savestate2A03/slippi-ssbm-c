@@ -9,7 +9,6 @@
 #include "../../Game/Characters.h"
 #include "../../Game/Sounds.h"
 #include "../CSS/RankInfo/RankInfo.h"
-#include "../../Extras/unimplemented.h"
 
 static HSD_Archive *gui_archive;
 static GUI_GameSetup *gui_assets;

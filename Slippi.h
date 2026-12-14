@@ -6,7 +6,7 @@
 #include <stdbool.h>
 
 #include "ExiSlippi.h"
-#include "Extras/definitions.h"
+#include "Extras.h"
 
 #define PACK true
 #define ALIGN true

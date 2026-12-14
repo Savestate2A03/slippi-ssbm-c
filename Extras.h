@@ -1,7 +1,13 @@
+#ifndef SLIPPI_UNIMPLEMENTED_H
+#define SLIPPI_UNIMPLEMENTED_H
+
 #include <stdint.h>
-#include "unimplemented.h"
+#include <mex.h>
 
 // !!! WIP !!!
+
+// functions that are not implemented in melee but are used in the
+// code (removing devkitpro library functions ideally)
 
 char *strcat(char *dest, const char *src) {
     char *ptr = dest;
@@ -19,3 +25,5 @@ float copysignf(float x, float y) {
     memcpy(&result, &ux, sizeof(result));
     return result;
 }
+
+#endif // SLIPPI_UNIMPLEMENTED_H

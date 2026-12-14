@@ -6,8 +6,6 @@
 #include "../../../Common.h"
 #include "../Notifications.c"
 
-#include "../../../Extras/unimplemented.h"
-
 int ChatMessagesLocalCount = 0;
 int ChatMessagesRemoteCount = 0;
 

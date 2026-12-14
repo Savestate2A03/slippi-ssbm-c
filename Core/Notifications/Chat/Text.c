@@ -6,8 +6,6 @@
 #include "../../Scenes/CSS/Chat/Chat.h"
 #include "../../../Common.h"
 
-#include "../../../Extras/definitions.h"
-
 int GetGroupIndex(int groupId) {
     int groupIndex = 0;
 
