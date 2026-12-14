@@ -7,13 +7,6 @@
 // these implementations here, it fully removes any dependency
 // on compiled devkitPro system library objects.
 
-char* strcat(char *dest, const char *src) {
-    char *ptr = dest;
-    while (*ptr != '\0') { ptr++; }
-    while ((*ptr++ = *src++) != '\0') { ; }
-    return dest;
-}
-
 float copysignf(float x, float y) {
     u32 ux, uy;
     memcpy(&ux, &x, sizeof(ux));

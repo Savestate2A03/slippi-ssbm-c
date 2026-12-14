@@ -84,6 +84,9 @@ typedef struct ExiSlippi_FetchStep_Response {
   u8 stage_selections[2];
 } ExiSlippi_FetchStep_Response;
 
+#define EXI_PLAYER_NAME_SIZE 31
+#define EXI_CONNECT_CODE_SIZE 10
+
 typedef struct ExiSlippi_MatchState_Response {
   u8 mm_state;
   u8 is_local_player_ready;
@@ -97,16 +100,16 @@ typedef struct ExiSlippi_MatchState_Response {
   u8 chat_msg_player_idx;
   s8 p1_rank;
   s8 p2_rank;
-  char local_name[31];
-  char p1_name[31];
-  char p2_name[31];
-  char p3_name[31];
-  char p4_name[31];
-  char opp_name[31];
-  char p1_connect_code[10];
-  char p2_connect_code[10];
-  char p3_connect_code[10];
-  char p4_connect_code[10];
+  char local_name[EXI_PLAYER_NAME_SIZE];
+  char p1_name[EXI_PLAYER_NAME_SIZE];
+  char p2_name[EXI_PLAYER_NAME_SIZE];
+  char p3_name[EXI_PLAYER_NAME_SIZE];
+  char p4_name[EXI_PLAYER_NAME_SIZE];
+  char opp_name[EXI_PLAYER_NAME_SIZE];
+  char p1_connect_code[EXI_CONNECT_CODE_SIZE];
+  char p2_connect_code[EXI_CONNECT_CODE_SIZE];
+  char p3_connect_code[EXI_CONNECT_CODE_SIZE];
+  char p4_connect_code[EXI_CONNECT_CODE_SIZE];
   char p1_uid[29];
   char p2_uid[29];
   char p3_uid[29];
@@ -134,8 +137,10 @@ typedef struct ExiSlippi_GetPlayerSettings_Query {
   u8 command;
 } ExiSlippi_GetPlayerSettings_Query;
 
+#define EXI_CHAT_MESSAGE_SIZE 51
+
 typedef struct PlayerSettings {
-  char chatMessages[16][51];
+  char chatMessages[16][EXI_CHAT_MESSAGE_SIZE];
 } PlayerSettings;
 
 typedef struct ExiSlippi_GetPlayerSettings_Response {

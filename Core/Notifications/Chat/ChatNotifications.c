@@ -4,8 +4,6 @@
 #include "ChatNotifications.h"
 #include "Text.h"
 #include "../../../Common.h"
-#include "../../../Extras.h"
-#include "../../../Scenes/CSS/Chat/Chat.h"
 
 // Forward-declared local functions
 static void UpdateChatNotifications(void);
@@ -163,7 +161,7 @@ static SysText *ChatTextColor(enum MSG_COLOR_NAMES index) {
     return st_color(color->r, color->g, color->b);
 }
 
-static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId) {
+static const char *GetChatPlayerName(const ExiSlippi_MatchState_Response *msrb, int playerIndex) {
     const char *const playerNames[] = {
         msrb->p1_name,
         msrb->p2_name,
@@ -174,11 +172,16 @@ static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int
     if ((unsigned int)playerIndex >= sizeof(playerNames) / sizeof(playerNames[0]))
         return NULL;
 
-    const char *playerName = playerIndex == msrb->local_player_idx ? msrb->local_name : playerNames[playerIndex];
+    return playerIndex == msrb->local_player_idx ? msrb->local_name : playerNames[playerIndex];
+}
+
+static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId) {
+    const char *playerName = GetChatPlayerName(msrb, playerIndex);
+    if (!playerName) return NULL;
 #ifdef LOCAL_TESTING
     if (!playerName[0]) playerName = "Player";
 #endif
-    SysText *name = st_sjis_text_n(playerName, sizeof(msrb->local_name));
+    SysText *name = st_sjis_text_n(playerName, EXI_PLAYER_NAME_SIZE);
     if (!name) return NULL;
 
     if (messageId == CHAT_MESSAGE_ID_DISABLED) {
@@ -199,13 +202,14 @@ static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int
     return st_build(
         8, st_left(), st_kern(), ChatTextColor(playerColors[playerIndex]),
         name, st_text(":"), st_space(), ChatTextColor(MSG_COLOR_WHITE),
-        st_sjis_text_n(message, sizeof(playerSettingsResp->settings[0].chatMessages[0]))
+        st_sjis_text_n(message, EXI_CHAT_MESSAGE_SIZE)
     );
 }
 
 static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
-    ExiSlippi_MatchState_Response *msrb = MSRB();
-    bool isLocalMessage = msg->playerIndex == msrb->local_player_idx;
+    const ExiSlippi_MatchState_Response *msrb = MSRB();
+    const char *playerName = GetChatPlayerName(msrb, msg->playerIndex);
+    if (!playerName) return NULL;
 
     Text *text = Text_CreateTextWithGX(0, 0, 3, 129);
     text->kerning = 1;
@@ -221,17 +225,24 @@ static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
     // Dolphin returns the group and message id joined together so we need to split them
     int groupId = msg->messageId >> 4;
     int messageId = (groupId << 4) ^ msg->messageId;
-    char *playerName = isLocalMessage ? msrb->local_name : msrb->p1_name + (msg->playerIndex * 31);
-
-    char *name = strcat(playerName, ": ");
     const char *message = GetChatText(groupId, messageId, msg->playerIndex, false);
     float xPos = isWidescreen() ? -446.0f : -296.0f;
     float yPos = -252.0f + ((msg->id) * 32.0f);
     int colorIndex = msrb->local_player_idx + 1;
     float scale = 0.4f;
 
-    CreateSubtext(text, &MSG_COLORS[colorIndex], false, 0, name, scale, xPos, yPos, 0.0f);
-    CreateSubtext(text, &MSG_COLORS[0], false, 0, message, scale, strlen(name) * 6.8f + xPos, yPos, 0.0f);
+    int nameLength = 0;
+    while (nameLength < EXI_PLAYER_NAME_SIZE && playerName[nameLength]) nameLength++;
+
+    int nameId = Text_AddSubtext(text, xPos, yPos, "%.*s: ", nameLength, playerName);
+    Text_SetScale(text, nameId, scale, scale);
+    Text_SetColor(text, nameId, &MSG_COLORS[colorIndex]);
+
+    float messageX = xPos + (nameLength + 2) * 6.8f; // Include the ": " separator.
+    int messageSubtextId = Text_AddSubtext(text, messageX, yPos, "%.*s", EXI_CHAT_MESSAGE_SIZE, message);
+    Text_SetScale(text, messageSubtextId, scale, scale);
+    Text_SetColor(text, messageSubtextId, &MSG_COLORS[MSG_COLOR_WHITE]);
+
     return text;
 }
 

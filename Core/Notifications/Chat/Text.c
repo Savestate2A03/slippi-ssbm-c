@@ -104,7 +104,9 @@ Text *CreateChatWindowText(GOBJ *gobj, int groupId) {
         float yPos = 79.0f + margin;
         const char *label = GetChatText(groupId, i, msrb->local_player_idx, true);
 
-        CreateSubtext(text, &MSG_COLORS[MSG_COLOR_WHITE], false, NULL, label, 0.45f, labelX + offset, yPos, 0.0f);
+        int labelId = Text_AddSubtext(text, labelX + offset, yPos, "%.*s", EXI_CHAT_MESSAGE_SIZE, label);
+        Text_SetScale(text, labelId, 0.45f, 0.45f);
+        Text_SetColor(text, labelId, &MSG_COLORS[MSG_COLOR_WHITE]);
     }
 
     return text;

@@ -72,9 +72,9 @@ struct Text
 Text *Text_CreateText(int sis_id, int canvasID);
 Text *Text_CreateText2(int sis_id, int canvasID, float pos_x, float pos_y, float pos_z, float limit_x, float limit_y);
 void Text_Destroy(Text *text);
-int Text_AddSubtext(Text *text, float xPos, float yPos, char *string, ...);
+int Text_AddSubtext(Text *text, float xPos, float yPos, const char *format, ...);
 void Text_SetScale(Text *text, int subtext, float x, float y);
-void Text_SetColor(Text *text, int subtext, GXColor *color);
+void Text_SetColor(Text *text, int subtext, const GXColor *color);
 void Text_SetPosition(Text *text, int subtext, float x, float y);
 void Text_SetText(Text *text, int subtext, char *string, ...);
 void Text_SetSisText(Text *text, int text_index);

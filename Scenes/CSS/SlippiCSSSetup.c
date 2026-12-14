@@ -2,7 +2,6 @@
 #define SLIPPI_CSS_SETUP_C
 
 #include "../../Common.c"
-#include "../../Extras.c"
 #include "../../Slippi.c"
 #include "../../Game/SysText.c"
 #include "../../Core/Notifications/Chat/Text.c"

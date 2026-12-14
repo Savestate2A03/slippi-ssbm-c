@@ -407,7 +407,7 @@ static void InitSteps(void) {
   }
 }
 
-static void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank) {
+static void InitPlayerInfo(u8 align, float xPos, const char *name, const char *code, s8 rank) {
   const float RANK_TEXT_OFFSET = 355.f;
 
   float offsetXPos = xPos;
@@ -424,9 +424,15 @@ static void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank
   text->use_aspect = 1;
   text->scale = (Vec2){0.01, 0.01};
   text->aspect.X *= 2.5;
-  int nameSubtextId = Text_AddSubtext(text, offsetXPos, -1940, name);
+
+  /* Bugfix: name and code were originally sent in as format strings! */
+
+  // int nameSubtextId = Text_AddSubtext(text, offsetXPos, -1940, name);
+  int nameSubtextId = Text_AddSubtext(text, offsetXPos, -1940, "%.*s", EXI_PLAYER_NAME_SIZE, name);
   Text_SetScale(text, nameSubtextId, 5, 5);
-  int codeSubtextId = Text_AddSubtext(text, offsetXPos, -1740, code);
+  //   int codeSubtextId = Text_AddSubtext(text, offsetXPos, -1740, code);
+  int codeSubtextId = Text_AddSubtext(text, offsetXPos, -1740, "%.*s", EXI_CONNECT_CODE_SIZE, code);
+  
   Text_SetScale(text, codeSubtextId, 3, 3);
   GXColor col = (GXColor){128, 128, 128, 255};
   Text_SetColor(text, codeSubtextId, &col);
