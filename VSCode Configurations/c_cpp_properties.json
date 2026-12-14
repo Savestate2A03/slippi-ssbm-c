@@ -11,6 +11,7 @@
                 "-fpermissive",
                 "-Wno-int-conversion",
                 "-Wno-switch",
+                "-nostdlib",
                 "-isystem",
                 "${workspaceFolder}/m-ex/MexTK",
                 "-isystem",
