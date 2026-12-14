@@ -19,6 +19,9 @@ struct HSD_Obj
     s16 ref_count_individual; // 0x6
 };
 
+typedef void (*GObjProcCallback)(GOBJ *gobj);
+typedef void (*GObjUserDataDestructor)(void *data);
+
 struct GOBJ
 {
     short entity_class;      // 0x0
@@ -37,7 +40,7 @@ struct GOBJ
     u64 cobj_links;          // 0x20. this is used to know which gobjs to render
     void *hsd_object;        // 0x28
     void *userdata;          // 0x2C
-    int destructor_function; // 0x30
+    GObjUserDataDestructor destructor_function; // 0x30
     int unk_linked_list;     // 0x34
 };
 
@@ -185,10 +188,10 @@ HSD_Fog *Fog_LoadDesc(HSD_FogDesc *fogdesc);
 GOBJ *GObj_Create(int entity_class, int p_link, int p_priority);
 void GObj_Destroy(GOBJ *gobj);
 void GObj_AddGXLink(GOBJ *gobj, void *cb, int gx_link, int gx_pri);
-GOBJProc *GObj_AddProc(GOBJ *gobj, void *callback, int priority);
+GOBJProc *GObj_AddProc(GOBJ *gobj, GObjProcCallback callback, u8 priority);
 void GObj_RemoveProc(GOBJ *gobj);
 void GObj_AddObject(GOBJ *gobj, u8 obj_kind, void *object);
-void GObj_AddUserData(GOBJ *gobj, int userDataKind, void *destructor, void *userData);
+void GObj_AddUserData(GOBJ *gobj, u8 userDataKind, GObjUserDataDestructor destructor, void *userData);
 void GOBJ_InitCamera(GOBJ *gobj, void *cb, int gx_pri);
 void GObj_Anim(GOBJ *gobj);
 

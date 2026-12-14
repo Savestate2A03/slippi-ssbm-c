@@ -3,14 +3,6 @@
 
 #include "hsd.h"
 
-static inline int abs(int x)
-{
-    if (x < 0)
-        return -x;
-    else
-        return x;
-}
-
 static HSD_Pad *PadGet(int playerIndex, int padType)
 {
     HSD_Pads *pads = 0;

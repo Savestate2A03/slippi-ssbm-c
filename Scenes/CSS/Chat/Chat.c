@@ -16,7 +16,7 @@ GOBJ *_chatWindowGOBJ = NULL;
 ExiSlippi_GetPlayerSettings_Response *playerSettingsResp = NULL;
 
 // Forward-declared local functions
-static void UpdateChat(void);
+static void UpdateChat(GOBJ *gobj);
 static void CreateAndOpenChatWindow(void);
 static void UpdateChatWindow(GOBJ *gobj);
 static void CloseChatWindow(JOBJ *jobj, ChatWindowData *data);
@@ -65,7 +65,8 @@ void ListenForChatInput(void) {
 /**
  * Checks for input and handles chat window
  */
-static void UpdateChat(void) {
+static void UpdateChat(GOBJ *gobj) {
+    (void)gobj;
     // if window is already created return
     if (GOBJ_IsAlive(_chatWindowGOBJ)) return;
     CreateAndOpenChatWindow();

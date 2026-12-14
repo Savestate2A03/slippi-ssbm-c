@@ -31,7 +31,7 @@ typedef struct NotificationMessage {
     SlippiNotificationState state;    // Initial message state
     SysText *textData;              // SysText data if this message uses it
     Text *text;                        // Created Text Object
-    void *desctructorFunc;          // Function used to destroy this object (Default to HSD_Free)
+    GObjUserDataDestructor destructorFunc; // NULL uses DestroyNotificationMessage.
     int id;                        // ID of this message
     int animationFrames;            // Amount of frames the message is displayed for
     int framesLeft;                // Amount of frames the message is displayed for (counter)

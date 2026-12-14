@@ -6,7 +6,7 @@
 #include "../../../Common.h"
 
 // Forward-declared local functions
-static void UpdateChatNotifications(void);
+static void UpdateChatNotifications(GOBJ *gobj);
 static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId);
 static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg);
 static Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg);
@@ -40,7 +40,8 @@ void ListenForChatNotifications(void) {
     GObj_AddProc(gobj, UpdateChatNotifications, 0x4);
 }
 
-static void UpdateChatNotifications(void) {
+static void UpdateChatNotifications(GOBJ *gobj) {
+    (void)gobj;
     SlippiCSSDataTable *dt = GetSlpCSSDT();
     ExiSlippi_MatchState_Response *msrb = dt->msrb;
 
@@ -95,7 +96,7 @@ static NotificationMessage *CreateChatMessage(int playerIndex, int messageId) {
     msg->animationFrames = CHAT_FRAMES;
     msg->playerIndex = playerIndex;
     msg->messageId = messageId;
-    msg->desctructorFunc = FreeChatMessage;
+    msg->destructorFunc = FreeChatMessage;
 
     return msg;
 }

@@ -5,7 +5,7 @@
 #include "Chat/ChatNotifications.h"
 
 // Forward-declared local functions
-static void UpdateNotifications(void);
+static void UpdateNotifications(GOBJ *gobj);
 static void UpdateNotificationMessage(GOBJ *gobj);
 static int GetNextNotificationMessageID(void);
 
@@ -22,7 +22,7 @@ static NotificationMessage *CreateNotificationMessage(int messageId, SlippiNotif
     msg->framesLeft = DEFAULT_ANIM_FRAMES;
     msg->animationFrames = DEFAULT_ANIM_FRAMES;
     msg->messageId = messageId;
-    msg->desctructorFunc = HSD_Free;
+    msg->destructorFunc = HSD_Free;
     msg->textData = NULL;
     return msg;
 }
@@ -42,6 +42,10 @@ void DestroyNotificationMessage(NotificationMessage* message) {
 
     st_destroy(message->textData);
     HSD_Free(message);
+}
+
+static void DestroyNotificationUserData(void *data) {
+    DestroyNotificationMessage(data);
 }
 
 static void FreeNotifications(void *ptr) {
@@ -74,7 +78,8 @@ void ListenForNotifications(void) {
     ListenForChatNotifications();
 }
 
-static void UpdateNotifications(void) {
+static void UpdateNotifications(GOBJ *gobj) {
+    (void)gobj;
     // TODO: should check some static address queue and Create a NotificationMessage
 }
 
@@ -96,7 +101,8 @@ void CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *me
     JOBJ_AddSetAnim(jobj, slpCss->chatMessage, 0);
     JOBJ_ReqAnimAll(jobj, 0.0f);
 
-    void *destructor = message->desctructorFunc ? message->desctructorFunc : DestroyNotificationMessage;
+    GObjUserDataDestructor destructor =
+        message->destructorFunc ? message->destructorFunc : DestroyNotificationUserData;
 
     GObj_AddUserData(gobj, 0x4, destructor, message);
     GObj_AddObject(gobj, 0x4, jobj);

@@ -259,10 +259,10 @@ void UpdateRankInfo(void) {
     // Only initialize the fetched status if we didn't previously process a fetched response status
     if (lastExecutedStatus != LAST_EXECUTED_STATUS_FETCHED) {
       // Determine the duration of the rating increase / decrease
-      float change = rankInfoResp->ratingChange;
-      if (abs(change) < LOW_RATING_THRESHOLD) {
+      const float change = fabs(rankInfoResp->ratingChange);
+      if (change < LOW_RATING_THRESHOLD) {
         ratingChangeLen = RATING_CHANGE_LEN * 0.25f;
-      } else if (abs(change) < MED_RATING_THRESHOLD) {
+      } else if (change < MED_RATING_THRESHOLD) {
         ratingChangeLen = RATING_CHANGE_LEN * 0.5f;
       } else {
         ratingChangeLen = RATING_CHANGE_LEN;
