@@ -84,11 +84,11 @@ void minor_load(GameSetup_SceneData *minor_data) {
     data->process_type = GameSetup_Process_Type_COUNTERPICKING;
   }
 
-  // Execute a match status report asynchronously
-  ExiSlippi_ReportMatchStatus_Query *rmsq = calloc(sizeof(ExiSlippi_ReportMatchStatus_Query));
-  rmsq->command = ExiSlippi_Command_REPORT_MATCH_STATUS;
-  rmsq->statusIdx = 10 + (minor_data->cur_game - 1);  // 10 is the offset for game_setup_1
-  ExiSlippi_Transfer(rmsq, sizeof(ExiSlippi_ReportMatchStatus_Query), ExiSlippi_TransferMode_WRITE);
+  ExiSlippi_ReportMatchStatus_Query statusQuery ALIGNED(EXI_TRANSFER_ALIGNMENT) = {
+      .command = ExiSlippi_Command_REPORT_MATCH_STATUS,
+      .statusIdx = 10 + (minor_data->cur_game - 1),  // 10 is the offset for game_setup_1
+  };
+  ExiSlippi_Transfer(&statusQuery, sizeof(statusQuery), ExiSlippi_TransferMode_WRITE);
 
   // Allocate some memory used throughout
   data->match_state = ExiSlippi_LoadMatchState(0);  // Fetch initial match state

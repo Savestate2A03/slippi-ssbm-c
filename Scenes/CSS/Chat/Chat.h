@@ -23,11 +23,6 @@ typedef struct ChatWindowData {
 
 extern ExiSlippi_GetPlayerSettings_Response *playerSettingsResp; // Player settings
 
-typedef struct ChatInput {
-    int playerIndex;
-    int input;
-} ChatInput;
-
 void InitChatMessages(void);
 void ListenForChatInput(void);
 

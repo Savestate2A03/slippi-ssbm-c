@@ -21,7 +21,7 @@ static void UpdateChat(GOBJ *gobj);
 static void CreateAndOpenChatWindow(void);
 static void UpdateChatWindow(GOBJ *gobj);
 static void CloseChatWindow(JOBJ *jobj, ChatWindowData *data);
-static int PadGetChatEffectiveInput(bool checkForCommands);
+static int PadGetChatInput(bool checkForCommands);
 static void SendOutgoingChatCommand(int messageId);
 
 static void FreeChat(void *ptr) {
@@ -35,13 +35,13 @@ static void FreeChatWindow(void *ptr) {
 }
 
 void InitChatMessages(void) {
-    playerSettingsResp = calloc(sizeof(ExiSlippi_GetPlayerSettings_Response));
+    playerSettingsResp = calloc(sizeof(*playerSettingsResp));
 
-    // Let's fetch the settings
-    ExiSlippi_GetPlayerSettings_Query *q = calloc(sizeof(ExiSlippi_GetPlayerSettings_Query));
-    q->command = ExiSlippi_Command_GET_PLAYER_SETTINGS;
-    ExiSlippi_Transfer(q, sizeof(ExiSlippi_GetPlayerSettings_Query), ExiSlippi_TransferMode_WRITE);
-    ExiSlippi_Transfer(playerSettingsResp, sizeof(ExiSlippi_GetPlayerSettings_Response), ExiSlippi_TransferMode_READ);
+    ExiSlippi_GetPlayerSettings_Query query ALIGNED(EXI_TRANSFER_ALIGNMENT) = {
+        .command = ExiSlippi_Command_GET_PLAYER_SETTINGS,
+    };
+    ExiSlippi_Transfer(&query, sizeof(query), ExiSlippi_TransferMode_WRITE);
+    ExiSlippi_Transfer(playerSettingsResp, sizeof(*playerSettingsResp), ExiSlippi_TransferMode_READ);
 }
 
 /**
@@ -74,8 +74,7 @@ static void UpdateChat(GOBJ *gobj) {
 }
 
 static void CreateAndOpenChatWindow(void) {
-    int chatInput = PadGetChatEffectiveInput(false);
-    // Return if not input
+    const int chatInput = PadGetChatInput(false);
     if (chatInput <= 0) return;
 
     SlpCSSDesc *slpCss = GetSlpCSSDT()->SlpCSSDatAddress;// Archive_GetPublicAddress(archive, "slpCSS");
@@ -126,7 +125,7 @@ static void UpdateChatWindow(GOBJ *gobj) {
     data->framesLeft--;
 
     // Check inputs with window commands
-    int chatInput = PadGetChatEffectiveInput(true);
+    const int chatInput = PadGetChatInput(true);
 
     // Close Chat Window if B button pressed
     if (chatInput == PAD_BUTTON_B) {
@@ -141,7 +140,6 @@ static void UpdateChatWindow(GOBJ *gobj) {
         } else if (CanAddNewChatMessage()) {
             data->delayedFrames = 0; // Reset frames counter since last message sent
             int chatCommand = (data->groupId << 4) + chatInput;
-//            OSReport("chatInput: %i, a: 0x%x\n", chatInput->input, chatCommand);
             SendOutgoingChatCommand(chatCommand);
             CloseChatWindow(jobj, data);
             SFX_PlayRaw(CHAT_SOUND_NEW_MESSAGE, 127, 64, 0, 0);
@@ -179,65 +177,27 @@ static void CloseChatWindow(JOBJ *jobj, ChatWindowData *data) {
  * Checks if any player has pressed a button that toggles
  * the chat window or a chat command
  */
-static ChatInput *PadGetChatInput(bool checkForCommands) {
-    ChatInput *input = calloc(sizeof(ChatInput));
-    input->input = -1;
-    input->playerIndex = -1;
-
-    //  inputs to be checked normally
-    int normalInputs[4] = {
+static int PadGetChatInput(bool checkForCommands) {
+    static const int normalInputs[] = {
         PAD_BUTTON_DPAD_UP,
         PAD_BUTTON_DPAD_LEFT,
         PAD_BUTTON_DPAD_RIGHT,
         PAD_BUTTON_DPAD_DOWN,
     };
+    static const int windowCommands[] = {PAD_BUTTON_B};
 
-    // Inputs to be check additionally when window is open
-    int windowCommands[1] = {
-        PAD_BUTTON_B,
-    };
-
-    // Check each player if matches any of the allowed commands
-    // if found, return the ChatInput object with info on who
-    // pressed the button 
-    HSD_Pad *pad = PadGet(stc_css_hmnport, PADGET_ENGINE);
-
+    const int down = PadGet(stc_css_hmnport, PADGET_ENGINE)->down;
     for (unsigned int i = 0; i < ARRAY_COUNT(normalInputs); i++) {
-        int inputToCheck = normalInputs[i];
-        if (pad->down & inputToCheck) {
-            //OSReport("PadGetChatInput %i\n", inputToCheck);
-            input->input = inputToCheck;
-            input->playerIndex = stc_css_hmnport;
-            return input;
+        if (down & normalInputs[i]) return normalInputs[i];
+    }
+
+    if (checkForCommands) {
+        for (unsigned int i = 0; i < ARRAY_COUNT(windowCommands); i++) {
+            if (down & windowCommands[i]) return windowCommands[i];
         }
     }
 
-    // return input if we should not check for window commands
-    if (!checkForCommands) return input;
-
-    for (unsigned int i = 0; i < ARRAY_COUNT(windowCommands); i++) {
-        int inputToCheck = windowCommands[i];
-        if (pad->down & inputToCheck) {
-            //OSReport("PadGetChatInput %i\n", inputToCheck);
-            input->input = inputToCheck;
-            input->playerIndex = stc_css_hmnport;
-            return input;
-        }
-    }
-
-    return input;
-}
-
-/**
- * Retrieves the ChatInput#input value directly
- * @param checkForCommands
- * @return ChatInput#input value
- */
-static int PadGetChatEffectiveInput(bool checkForCommands) {
-    ChatInput *chatInput = PadGetChatInput(checkForCommands);
-    int res = chatInput->input;
-    HSD_Free(chatInput);
-    return res;
+    return -1;
 }
 
 /**

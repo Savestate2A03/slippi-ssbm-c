@@ -174,6 +174,8 @@ typedef struct ExiSlippi_GetRank_Response {
 // Not sure if resetting is strictly needed, might be contained to the file
 #pragma pack()
 
+#define EXI_TRANSFER_ALIGNMENT 32
+
 void ExiSlippi_Transfer(void *msg, u32 length, u8 mode);
 ExiSlippi_MatchState_Response *ExiSlippi_LoadMatchState(ExiSlippi_MatchState_Response *msrb);
 

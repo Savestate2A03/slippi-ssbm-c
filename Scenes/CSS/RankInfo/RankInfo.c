@@ -119,21 +119,18 @@ static RankTransition GetDisplayRanks(const ExiSlippi_GetRank_Response* resp) {
 }
 
 static void GetRankInfo(ExiSlippi_GetRank_Response* resp) {
-  // Get cached rank info from rust
-  ExiSlippi_GetRank_Query* q = calloc(sizeof(ExiSlippi_GetRank_Query));
-  q->command = ExiSlippi_Command_GET_RANK;
-  ExiSlippi_Transfer(q, sizeof(ExiSlippi_GetRank_Query), ExiSlippi_TransferMode_WRITE);
-  ExiSlippi_Transfer(resp, sizeof(ExiSlippi_GetRank_Response), ExiSlippi_TransferMode_READ);
-  HSD_Free(q);
+  ExiSlippi_GetRank_Query query ALIGNED(EXI_TRANSFER_ALIGNMENT) = {
+      .command = ExiSlippi_Command_GET_RANK,
+  };
+  ExiSlippi_Transfer(&query, sizeof(query), ExiSlippi_TransferMode_WRITE);
+  ExiSlippi_Transfer(resp, sizeof(*resp), ExiSlippi_TransferMode_READ);
 }
 
 static void FetchRankInfo(void) {
-  // OSReport("Fetching rank info...\n");
-  // Send dolphin command to pull rank data
-  ExiSlippi_FetchRank_Query* q = calloc(sizeof(ExiSlippi_FetchRank_Query));
-  q->command = ExiSlippi_Command_FETCH_RANK;
-  ExiSlippi_Transfer(q, sizeof(ExiSlippi_FetchRank_Query), ExiSlippi_TransferMode_WRITE);
-  HSD_Free(q);
+  ExiSlippi_FetchRank_Query query ALIGNED(EXI_TRANSFER_ALIGNMENT) = {
+      .command = ExiSlippi_Command_FETCH_RANK,
+  };
+  ExiSlippi_Transfer(&query, sizeof(query), ExiSlippi_TransferMode_WRITE);
 }
 
 void InitRankInfo(void) {
