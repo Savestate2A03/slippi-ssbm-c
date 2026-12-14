@@ -7,5 +7,6 @@
 // code (removing devkitpro library functions ideally)
 
 char *strcat(char *dest, const char *src);
+float copysignf(float x, float y);
 
 #endif // SLIPPI_UNIMPLEMENTED_H

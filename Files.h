@@ -8,8 +8,8 @@
 typedef struct GUI_GameSetup {
   JOBJSet **jobjs;
   COBJDesc **cobjs;
-  void **lights;
-  void **fog;
+  LightGroup **lights;
+  HSD_FogDesc **fog;
 } GUI_GameSetup;
 
 typedef enum GUI_GameSetup_JOBJ {

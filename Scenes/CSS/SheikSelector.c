@@ -1,5 +1,8 @@
 #include "SheikSelector.h"
 
+// TODO: See if unused variables in this file can be removed...
+#pragma GCC diagnostic ignored "-Wunused-variable" // there's a few of 'em in here
+
 u8 GetPlayerIndex() {
   return R13_U8(PLAYER_IDX_R13_OFFSET);
 }
@@ -39,6 +42,7 @@ void InitSheikSelector() {
   selectorGobj = GObj_Create(0x4, 0x5, 0x80);
   selectorJobj = JOBJ_LoadJoint(slpCss->sheikSelector);
 
+  /* */
   JOBJ *zeldaIcon = selectorJobj->child;
   JOBJ *sheikIcon = selectorJobj->child->sibling;
 
@@ -51,6 +55,36 @@ void InitSheikSelector() {
   GObj_AddGXLink(selectorGobj, GXLink_Common, 1, 129);
 
   isInNameEntry = IsOnCSSNameEntryScreen();
+}
+
+void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
+  JOBJ *zeldaIcon = selectorJobj->child;
+  JOBJ *sheikIcon = selectorJobj->child->sibling;
+
+  u8 selectedChar = GetSelectedChar();
+
+  bool sheikSelected = selectedChar == CKIND_SHEIK;
+  bool zeldaSelected = selectedChar == CKIND_ZELDA;
+
+  float zeldaAlpha = INACTIVE_ALPHA;
+  float sheikAlpha = INACTIVE_ALPHA;
+
+  if (zeldaHovered) {
+    zeldaAlpha = HOVER_ALPHA;
+  }
+  if (sheikHovered) {
+    sheikAlpha = HOVER_ALPHA;
+  }
+
+  if (zeldaSelected) {
+    zeldaAlpha = ACTIVE_ALPHA;
+  }
+  if (sheikSelected) {
+    sheikAlpha = ACTIVE_ALPHA;
+  }
+
+  JOBJ_SetAllAlpha(zeldaIcon, zeldaAlpha);
+  JOBJ_SetAllAlpha(sheikIcon, sheikAlpha);
 }
 
 void UpdateSheikSelector() {
@@ -129,34 +163,4 @@ void UpdateSheikSelector() {
   }
 
   UpdateSelectorAlphas(zeldaHovered, sheikHovered);
-}
-
-void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
-  JOBJ *zeldaIcon = selectorJobj->child;
-  JOBJ *sheikIcon = selectorJobj->child->sibling;
-
-  u8 selectedChar = GetSelectedChar();
-
-  bool sheikSelected = selectedChar == CKIND_SHEIK;
-  bool zeldaSelected = selectedChar == CKIND_ZELDA;
-
-  float zeldaAlpha = INACTIVE_ALPHA;
-  float sheikAlpha = INACTIVE_ALPHA;
-
-  if (zeldaHovered) {
-    zeldaAlpha = HOVER_ALPHA;
-  }
-  if (sheikHovered) {
-    sheikAlpha = HOVER_ALPHA;
-  }
-
-  if (zeldaSelected) {
-    zeldaAlpha = ACTIVE_ALPHA;
-  }
-  if (sheikSelected) {
-    sheikAlpha = ACTIVE_ALPHA;
-  }
-
-  JOBJ_SetAllAlpha(zeldaIcon, zeldaAlpha);
-  JOBJ_SetAllAlpha(sheikIcon, sheikAlpha);
 }

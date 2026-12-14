@@ -9,6 +9,7 @@
 #include "../../Game/Characters.h"
 #include "../../Game/Sounds.h"
 #include "../CSS/RankInfo/RankInfo.h"
+#include "../../Extras/unimplemented.h"
 
 static HSD_Archive *gui_archive;
 static GUI_GameSetup *gui_assets;
@@ -386,7 +387,7 @@ void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank) {
   // Rank is greater than or equal to 0 if it shouldn't be hidden.
   // If the rank is visible, we need to offset the position of the text to make space for it
   if (rank >= 0) {
-    offsetXPos = copysign(fabs(xPos) - RANK_TEXT_OFFSET, xPos);
+    offsetXPos = copysignf(fabs(xPos) - RANK_TEXT_OFFSET, xPos);
   }
 
   Text *text = Text_CreateText(0, 0);
@@ -419,7 +420,7 @@ void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank) {
   GOBJ *gobj = GObj_Create(0x4, 0x5, 0x80);
   JOBJ *rankIconJobj = JOBJ_LoadJoint(slpCss->rankIcons->jobj);
 
-  rankIconJobj->trans.X = copysign(RANK_ICON_POS_X, xPos);
+  rankIconJobj->trans.X = copysignf(RANK_ICON_POS_X, xPos);
   rankIconJobj->trans.Y = RANK_ICON_HEIGHT;
 
   rankIconJobj->scale.X = RANK_ICON_SCALE_X;
@@ -664,7 +665,7 @@ void HandleStageInputs(GameSetup_Step *step) {
       } else {
         CSBoxSelector_Select_State sel_state = CSBoxSelector_Select_State_Selected_X;
         if (step->type == GameSetup_Step_Type_CHOOSE_STAGE) {
-          sel_state = sel_state = CSBoxSelector_Select_State_Selected;
+          sel_state = CSBoxSelector_Select_State_Selected;
         }
         CSBoxSelector_SetSelectState(step->selectors[idx], sel_state);
         data->state.selected_values_count++;
@@ -1056,8 +1057,8 @@ void CompleteGamePrep() {
     stages[i] = CSIcon_ConvertMatToStage(selector->icon->state.material);
   }
 
-  u8 localCharId;
-  u8 localCharColor;
+  u8 localCharId = 0;
+  u8 localCharColor = 0;
 
   // Handle stage striking. Remove stages that were struck by setting them to -1
   for (int i = 0; i < data->step_count; i++) {

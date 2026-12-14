@@ -194,12 +194,6 @@ bool isInNameEntry = false;
 GOBJ *selectorGobj;
 JOBJ *selectorJobj;
 
-Vec2 GetCursorPos();
-u8 GetPlayerIndex();
-CSSData *GetCSSData();
-u8 GetSelectedChar();
-void SetSelectedChar(u8 ckind);
-
 void InitSheikSelector();
 void UpdateSheikSelector();
 

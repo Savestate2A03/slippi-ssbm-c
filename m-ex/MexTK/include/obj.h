@@ -870,6 +870,7 @@ void GXLink_Common(GOBJ *gobj, int pass);
 int GX_LookupRenderPass(int pass);
 void GXLink_LObj(GOBJ *gobj, int pass);
 void GXLink_Fog(GOBJ *gobj, int pass);
+LOBJ *LObj_LoadAll(LightGroup** list);
 LOBJ *LObj_LoadDesc(void *lobjdesc);
 void LObj_AddAnim(LOBJ *lobj, LightAnim *anim);
 LOBJ *LObj_CreateAll(void **lobjdesc);
