@@ -1,9 +1,10 @@
 #include "SheikSelector.h"
+#include "../../Common.h"
 
 // TODO: See if unused variables in this file can be removed...
 #pragma GCC diagnostic ignored "-Wunused-variable" // there's a few of 'em in here
 
-void SetSelectedChar(u8 ckind) {
+static void SetSelectedChar(u8 ckind) {
   stc_css_minorscene->data.data.players[stc_css_hmnport].c_kind = ckind;
 
   // Change nametag to say Sheik or Zelda
@@ -13,17 +14,17 @@ void SetSelectedChar(u8 ckind) {
   CSS_UpdateCSP(0);
 }
 
-u8 GetSelectedChar() {
+static u8 GetSelectedChar(void) {
   u8 selectedChar = ACCESS_U8(0x8043208f);
   return selectedChar;
 }
 
-Vec2 GetCursorPos() {
+static Vec2 GetCursorPos(void) {
   CSSPlayerData *cssPlayerData = ACCESS_PTR(0x804A0BC0);
   return cssPlayerData->position;
 }
 
-void InitSheikSelector() {
+void InitSheikSelector(void) {
   SlippiCSSDataTable *dt = GetSlpCSSDT();
   SlpCSSDesc *slpCss = dt->SlpCSSDatAddress;
 
@@ -31,7 +32,7 @@ void InitSheikSelector() {
   selectorGobj = GObj_Create(0x4, 0x5, 0x80);
   selectorJobj = JOBJ_LoadJoint(slpCss->sheikSelector);
 
-  /* */
+  /* unused variables */
   JOBJ *zeldaIcon = selectorJobj->child;
   JOBJ *sheikIcon = selectorJobj->child->sibling;
 
@@ -46,7 +47,7 @@ void InitSheikSelector() {
   isInNameEntry = IsOnCSSNameEntryScreen();
 }
 
-void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
+static void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
   JOBJ *zeldaIcon = selectorJobj->child;
   JOBJ *sheikIcon = selectorJobj->child->sibling;
 
@@ -76,7 +77,7 @@ void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
   JOBJ_SetAllAlpha(sheikIcon, sheikAlpha);
 }
 
-void UpdateSheikSelector() {
+void UpdateSheikSelector(void) {
   bool wasInNameEntry = isInNameEntry;
   isInNameEntry = IsOnCSSNameEntryScreen();
 
@@ -99,7 +100,7 @@ void UpdateSheikSelector() {
     return;
   }
 
-  bool isLockedIn = SLIPPI_CSS_DATA_REF->dt->msrb->is_local_player_ready;
+  bool isLockedIn = MSRB()->is_local_player_ready;
   if (isLockedIn) {
     // Show selector but dont let it be interactable while we are locked in.
     // We still need to update the alphas cause if we just game from name entry

@@ -27,8 +27,8 @@ typedef struct RightArrow {
 RightArrow *RightArrow_Init(GUI_GameSetup *gui);
 void RightArrow_Free(RightArrow *ra);
 
-void RightArrow_SetDisplayState(RightArrow *ra, RightArrow_Display_State state);
 void RightArrow_SetPos(RightArrow *ra, Vec3 p);
 void RightArrow_SetOffsetPos(RightArrow *ra, Vec3 ofst);
+void RightArrow_SetDisplayState(RightArrow *ra, RightArrow_Display_State state);
 
 #endif

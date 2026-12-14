@@ -1,3 +1,6 @@
+#ifndef SLIPPI_RANKED_GAME_SETUP_H
+#define SLIPPI_RANKED_GAME_SETUP_H
+
 #include <mex.h>
 
 #include "../../Components/Button.h"
@@ -124,33 +127,4 @@ typedef struct GameSetup_Data {
   ExiSlippi_CompleteStep_Query *complete_query;
 } GameSetup_Data;
 
-void CObjThink(GOBJ *gobj);
-void InputsThink(GOBJ *gobj);
-void HandleOpponentStep();
-void InitAllSelectorJobjs();
-void InitSelectorJobjs(CSIcon_Material *iconMats, CSBoxSelector **selectors, int count);
-void InitState();
-void InitStrikingSteps();
-void InitCounterpickingSteps();
-void InitSteps();
-void InitHeader();
-void ResetButtonState(u8 is_visible);
-void CompleteCurrentStep(int committed_count);
-void SetMatchSelections(u8 char_id, u8 char_color, u8 char_option, u16 stage_id, u8 stage_option);
-void PrepareCurrentStep();
-void CompleteGamePrep();
-void ShowDisconnectedMessage();
-void TerminateConnection();
-
-void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection);
-u8 GetNextColor(u8 charId, u8 colorId, int incr);
-u8 GetVanilaMaxColors(u8 charId);
-u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx);
-
-void IncrementSelectorIndex();
-void DecrementSelectorIndex();
-void ResetSelectorIndex();
-
-u8 UpdateTimer();  // Returns bool indicating if time is elapsed
-void UpdateHoverDisplays();
-void UpdateTimeline();
+#endif // SLIPPI_RANKED_GAME_SETUP_H

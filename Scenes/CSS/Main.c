@@ -3,16 +3,17 @@
 
 #include "Main.h"
 
-#include "../../Core/Notifications/Notifications.c"
-#include "Chat/Chat.c"
-#include "RankInfo/RankInfo.c"
-#include "SheikSelector.c"
+#include "../../Slippi.h"
+#include "../../Core/Notifications/Notifications.h"
+#include "Chat/Chat.h"
+#include "RankInfo/RankInfo.h"
+#include "SheikSelector.h"
 
-bool IsRankedMode() {
+static bool IsRankedMode(void) {
   return stc_slippi_online_mode == 0;
 }
 
-void UpdateOnlineCSS() {
+void UpdateOnlineCSS(void) {
   if (!IsSlippiOnlineCSS()) return;
   // bp();
 
@@ -29,7 +30,7 @@ void UpdateOnlineCSS() {
   }
 }
 
-void InitOnlineCSS() {
+void InitOnlineCSS(void) {
   if (!IsSlippiOnlineCSS()) return;
 
   InitChatMessages();

@@ -107,18 +107,7 @@ enum GXColors {
 };
 
 // FUNCTIONS
-void GetRankInfo(ExiSlippi_GetRank_Response* resp);
-void FetchRankInfo();
-void InitRankInfo();
-void SetRankIcon(SlippiRank rank);
-void SetRankText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status);
-void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank);
-void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status);
-void UpdateRankInfo();
-float InterpRating(float ratingOrdinal, float ratingChange);
-int GetRatingChangeSFX(float ratingChange);
-int GetRankChangeSFX();
-void UpdateRankChangeAnim();
-void UpdateRatingChange();
+void InitRankInfo(void);
+void UpdateRankInfo(void);
 
 #endif // SLIPPI_CSS_RANK_INFO_H

@@ -2,20 +2,30 @@
 #define SLIPPI_CORE_CHAT_NOTIFICATION_C
 
 #include "ChatNotifications.h"
-#include "Text.c"
+#include "Text.h"
 #include "../../../Common.h"
-#include "../Notifications.c"
+#include "../../../Extras.h"
+
+// Forward-declared local functions
+static void UpdateChatNotifications(void);
+static Text *CreateChatMessageText(NotificationMessage *msg);
+static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg);
+static Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg);
+static Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg);
+static bool IsValidChatGroupId(int groupId);
+static bool IsSpecialChatMessageId(int messageId);
+static bool IsValidChatMessageId(int messageId);
 
 int ChatMessagesLocalCount = 0;
 int ChatMessagesRemoteCount = 0;
 
 GOBJ *_chatNotificationsGOBJ = NULL;
 
-void FreeChatNotifications(void *ptr) {
+static void FreeChatNotifications(void *ptr) {
     _chatNotificationsGOBJ = NULL;
 }
 
-void ListenForChatNotifications() {
+void ListenForChatNotifications(void) {
     if (GOBJ_IsAlive(_chatNotificationsGOBJ)) return;
     // OSReport("ListenForChatNotifications\n");
 
@@ -31,7 +41,7 @@ void ListenForChatNotifications() {
     GObj_AddProc(gobj, UpdateChatNotifications, 0x4);
 }
 
-void UpdateChatNotifications() {
+static void UpdateChatNotifications(void) {
     SlippiCSSDataTable *dt = GetSlpCSSDT();
     ExiSlippi_MatchState_Response *msrb = dt->msrb;
 
@@ -61,7 +71,7 @@ void UpdateChatNotifications() {
     CreateAndAddChatMessage(dt->SlpCSSDatAddress, msrb, playerIndex, messageId);
 }
 
-void FreeChatMessage(void *ptr) {
+static void FreeChatMessage(void *ptr) {
     if (!ptr) return;
 
     NotificationMessage *chatMessage = (NotificationMessage *) ptr;
@@ -74,6 +84,19 @@ void FreeChatMessage(void *ptr) {
     }
     //OSReport("Free -> Local: %i Remote: %i\n", ChatMessagesLocalCount, ChatMessagesRemoteCount);
     DestroyNotificationMessage(chatMessage);
+}
+
+static NotificationMessage *CreateChatMessage(int playerIndex, int messageId) {
+    NotificationMessage *msg = calloc(sizeof(NotificationMessage));
+    msg->type = SLP_NOT_CHAT;
+    msg->state = SLP_NOT_STATE_STARTING;
+    msg->framesLeft = CHAT_FRAMES;
+    msg->animationFrames = CHAT_FRAMES;
+    msg->playerIndex = playerIndex;
+    msg->messageId = messageId;
+    msg->desctructorFunc = FreeChatMessage;
+
+    return msg;
 }
 
 void CreateAndAddChatMessage(SlpCSSDesc *slpCss, ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId) {
@@ -102,7 +125,7 @@ void CreateAndAddChatMessage(SlpCSSDesc *slpCss, ExiSlippi_MatchState_Response *
 //{SPT_LOGOUT, "<FIT><COLOR, 243, 75, 75>Are<S>You<COLOR, 0, 175, 75><S>Sure?<END>"},
 //{SPT_CHAT_DISABLED, "<LEFT><KERN><COLOR, 0, 178, 2>%s<S><COLOR, 255, 255, 255>has<S>chat<S>disabled<S><END>"},
 
-SysText *BuildChatTextData(char *playerName, u8 playerIndex, u8 groupId, u8 messageId) {
+static SysText *BuildChatTextData(char *playerName, u8 playerIndex, u8 groupId, u8 messageId) {
     char *message;
     SysText *color;
 
@@ -142,7 +165,7 @@ SysText *BuildChatTextData(char *playerName, u8 playerIndex, u8 groupId, u8 mess
                     st_sjis_text(message));
 }
 
-Text *CreateChatMessageText(NotificationMessage *msg) {
+static Text *CreateChatMessageText(NotificationMessage *msg) {
     Text *text = NULL;
     switch (CHAT_MESSAGE_GEN_TYPE) {
         case CHAT_MESSAGE_GEN_TYPE_SUBTEXT:
@@ -163,7 +186,7 @@ Text *CreateChatMessageText(NotificationMessage *msg) {
     return text;
 }
 
-Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
+static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
     ExiSlippi_MatchState_Response *msrb = MSRB();
     bool isLocalMessage = msg->playerIndex == msrb->local_player_idx;
 
@@ -195,7 +218,7 @@ Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
     return text;
 }
 
-Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg) {
+static Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg) {
     ExiSlippi_MatchState_Response *msrb = MSRB();
     bool isLocalMessage = msg->playerIndex == msrb->local_player_idx;
 
@@ -239,7 +262,7 @@ Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg) {
     return text;
 }
 
-Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg) {
+static Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg) {
     // Hack the text alloc info to use a different gx
     stc_textcanvas_first->gx_link = 3;
     stc_textcanvas_first->gx_pri = 129;
@@ -259,16 +282,16 @@ Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg) {
  * Halves the amount of messages allowed if the player count > 2
  * @return
  */
-int GetMaxAllowedLocalMessages() {
+static int GetMaxAllowedLocalMessages(void) {
     int res = GetRemotePlayerCount() > 1 ? CHAT_MAX_PLAYER_MESSAGES / 2 : CHAT_MAX_PLAYER_MESSAGES;
     return res;
 }
 
-bool CanAddNewChatMessage() {
+bool CanAddNewChatMessage(void) {
     return CanAddNewMessage() && ChatMessagesLocalCount < GetMaxAllowedLocalMessages();
 }
 
-bool IsValidChatGroupId(int groupId) {
+static bool IsValidChatGroupId(int groupId) {
     switch (groupId) {
         case PAD_BUTTON_DPAD_UP:
         case PAD_BUTTON_DPAD_LEFT:
@@ -282,7 +305,7 @@ bool IsValidChatGroupId(int groupId) {
     return false;
 };
 
-bool IsSpecialChatMessageId(int messageId) {
+static bool IsSpecialChatMessageId(int messageId) {
     switch (messageId) {
         case CHAT_MESSAGE_ID_DISABLED:
             return true;
@@ -290,7 +313,7 @@ bool IsSpecialChatMessageId(int messageId) {
     return false;
 }
 
-bool IsValidChatMessageId(int messageId) {
+static bool IsValidChatMessageId(int messageId) {
     // For now use same logic
     return IsValidChatGroupId(messageId);
 }

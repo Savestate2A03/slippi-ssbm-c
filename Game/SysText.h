@@ -106,7 +106,33 @@ typedef struct SysText  {
     int charsCount;
 } SysText ;
 
-SysText *st_create();
+SysText *st_create(void);
 void st_destroy(SysText* component);
+
+SysText *st_push(SysText *tb, int charCount, ...);
+SysText *st_color(u8 r, u8 g, u8 b);
+SysText *st_end_color(void);
+SysText *st_kern(void);
+SysText *st_space(void);
+SysText st_end_kern(void);
+SysText *st_left(void);
+SysText st_end_left(void);
+SysText st_center(void);
+SysText st_end_center(void);
+SysText st_right(void);
+SysText st_end_right(void);
+SysText st_fit(void);
+SysText st_end_fit(void);
+SysText st_scale(u16 x, u16 y);
+SysText st_reset_scale(void);
+SysText st_offset(s16 x, s16 y);
+SysText st_pause(u16 delay);
+SysText st_type_speed(u16 per_char, u16 per_line);
+SysText st_br(void);
+SysText *st_character(int ch, bool isShiftJis);
+SysText *st_build_text(char *str, bool isShiftJis);
+SysText *st_text(char *str);
+SysText *st_sjis_text(char *str);
+SysText *st_build(int componentsCount, ...);
 
 #endif // GAME_SYS_TEXT_H

@@ -38,4 +38,7 @@ static char* HEADER_STRINGS[] = {
     "Page: Down",
 };
 
+char *GetChatText(int groupId, int messageId, int playerIdx, bool useMessageIndex);
+Text *CreateChatWindowText(GOBJ *gobj, int groupId);
+
 #endif // SLIPPI_CSS_CHAT_TEXT_H

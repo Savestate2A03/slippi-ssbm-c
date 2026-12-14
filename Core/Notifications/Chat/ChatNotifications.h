@@ -3,7 +3,6 @@
 
 #include "../../../Slippi.h"
 #include "../Notifications.h"
-#include "../../../Game/SysText.c"
 
 #define CHAT_SOUND_NEW_MESSAGE 0xb7        // Global Sound ID
 #define CHAT_SOUND_BLOCK_MESSAGE 0x3    // Common Sound
@@ -14,9 +13,9 @@
 #define CHAT_MAX_PLAYER_MESSAGES 4        // Max Messagees allowed per player
 
 enum ChatMessageGenTypes {
- CHAT_MESSAGE_GEN_TYPE_SUBTEXT,
- CHAT_MESSAGE_GEN_TYPE_SYSTEXT,
- CHAT_MESSAGE_GEN_TYPE_EXI,
+    CHAT_MESSAGE_GEN_TYPE_SUBTEXT,
+    CHAT_MESSAGE_GEN_TYPE_SYSTEXT,
+    CHAT_MESSAGE_GEN_TYPE_EXI,
 };
 
 enum ChatMessageSpecialIDs{
@@ -27,51 +26,8 @@ enum ChatMessageSpecialIDs{
 #define CHAT_MESSAGE_GEN_TYPE CHAT_MESSAGE_GEN_TYPE_SYSTEXT
 #endif
 
-/** functions **/
-void ListenForChatNotifications();
-
-void UpdateChatNotifications();
-
-void FreeChatNotifications(void *ptr);
-
+void ListenForChatNotifications(void);
 void CreateAndAddChatMessage(SlpCSSDesc *slpCss, ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId);
-
-void UpdateChatMessage(GOBJ *gobj);
-
-Text *CreateChatMessageText(NotificationMessage *msg);
-
-Text *CreateChatMessageTextFromSubText(NotificationMessage *msg);
-
-Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg);
-
-Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg);
-
-SysText* BuildChatTextData(char* playerName, u8 playerIndex, u8 groupId, u8 messageId);
-
-bool IsValidChatGroupId(int groupId);
-
-bool IsSpecialChatMessageId(int messageId);
-
-bool IsValidChatMessageId(int messageId);
-
-void FreeChatMessage(void *ptr);
-
-bool CanAddNewChatMessage();
-
-int GetMaxAllowedLocalMessages();
-
-
-NotificationMessage *CreateChatMessage(int playerIndex, int messageId) {
-    NotificationMessage *msg = calloc(sizeof(NotificationMessage));
-    msg->type = SLP_NOT_CHAT;
-    msg->state = SLP_NOT_STATE_STARTING;
-    msg->framesLeft = CHAT_FRAMES;
-    msg->animationFrames = CHAT_FRAMES;
-    msg->playerIndex = playerIndex;
-    msg->messageId = messageId;
-    msg->desctructorFunc = FreeChatMessage;
-
-    return msg;
-}
+bool CanAddNewChatMessage(void);
 
 #endif // SLIPPI_CORE_CHAT_NOTIFICATION_H

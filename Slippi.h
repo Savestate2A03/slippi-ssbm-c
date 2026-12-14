@@ -2,11 +2,9 @@
 #define SLIPPI_H
 
 #include <mex.h>
-#include <stdarg.h>
 #include <stdbool.h>
 
 #include "ExiSlippi.h"
-#include "Extras.h"
 #include "R13.h"
 
 #define PACK true
@@ -76,11 +74,6 @@ typedef enum MatchmakingConnectionState {
 
 #pragma pack(1)
 
-// ################################################################################
-// # CSS Data Table
-// ################################################################################
-#define CSS_DATA_TABLE_BUFFER_ADDRESS 0x80005614
-
 typedef struct SlippiCSSDataTable {
   ExiSlippi_MatchState_Response* msrb;
   void* SlpCSSDatAddress;
@@ -107,8 +100,6 @@ typedef struct SlippiCSSDataTableRef {
   SlippiCSSDataTable* dt;
 } SlippiCSSDataTableRef;
 
-const SlippiCSSDataTableRef* SLIPPI_CSS_DATA_REF = (SlippiCSSDataTableRef*)CSS_DATA_TABLE_BUFFER_ADDRESS;
-
 /** DAT Descriptors **/
 typedef struct ChatWindowDesc {
   JOBJDesc* jobj;
@@ -123,87 +114,14 @@ typedef struct SlpCSSDesc {
   JOBJDesc* sheikSelector;
 } SlpCSSDesc;
 
-// Static Overloaded Text Functions, dont call these directly
-
-/**
- * Mode: 2 (premade)
- * Returns: The new text object
- * */
-Text* _internal_createSlippiPremadeText(int textId, int useSlippiId, int textType, int gx_link, float x, float y, float z, float scale);
-
-/**
- * Mode: 0 (plain) / 1 (outlined)
- * Returns: The subtext index
- * */
-int _internal_createSubtext(Text* text, const GXColor* color, int textType, const GXColor* outlineColor, const char* format,
-                            float scale, float x, float y, float unused_f4, float unused_f5, float outlineSize);
-
-// These two functions actually both call the same function (see: FG_CreateSubtext in slippi-ssbm-asm).
-// When calling CreateSlippiPremadeText, textType MUST be 2.
-Text* CreateSlippiPremadeText(int playerIndex, int messageId, int gx_link, float x, float y, float z, float scale) {
-  return _internal_createSlippiPremadeText(playerIndex, messageId, 2, gx_link, x, y, z, scale);
-}
-
-int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const GXColor* outlineColor, const char* format, float scale, float x, float y, float outlineSize) {
-  return _internal_createSubtext(text, color, includeOutline ? 1 : 0, outlineColor, format, scale, x, y, 0.0f /* unused */, 0.0f /* unused */, outlineSize);
-}
-
-/** Functions **/
-/**
- * Gets Slippi CSS Data Table
- * */
-SlippiCSSDataTable* GetSlpCSSDT() {
-  return SLIPPI_CSS_DATA_REF->dt;
-}
-
-/**
- * Gets Match State Response Buffer
- * */
-ExiSlippi_MatchState_Response* MSRB() {
-  return GetSlpCSSDT()->msrb;
-}
-
-/**
- * Finds the number of remote players connected
- * TODO: do this smarter (make MSRB return remote player count from dolphin)
- * */
-int GetRemotePlayerCount() {
-  u8 i = 0;
-  if (strlen(MSRB()->p1_name) > 0 && strcmp(MSRB()->p1_name, MSRB()->local_name) != 0) i++;
-  if (strlen(MSRB()->p2_name) > 0 && strcmp(MSRB()->p2_name, MSRB()->local_name) != 0) i++;
-  if (strlen(MSRB()->p3_name) > 0 && strcmp(MSRB()->p3_name, MSRB()->local_name) != 0) i++;
-  if (strlen(MSRB()->p4_name) > 0 && strcmp(MSRB()->p4_name, MSRB()->local_name) != 0) i++;
-  return i;
-  // 	return MSRB()->remotePlayerCount;
-}
-
-/**
- * Checks if on Online CSS
- * */
-bool IsSlippiOnlineCSS() {
-  return stc_css_scene_info.minor_curr == MNRKIND_TITLE && stc_css_scene_info.major_curr == MJRKIND_HANYUTESTCSS;
-}
-
-/**
- * Checks if on CSS Name Entry Screen
- */
-bool IsOnCSSNameEntryScreen() {
-  return stc_css_exitkind != 0;
-}
-
-/**
- * Check if currently connected to an opponent
- * @return
- */
-bool isConnected() {
-  return MSRB()->mm_state == MM_STATE_CONNECTION_SUCCESS;
-}
-
-/**
- * Checks if game is on widescreen mode
- * */
-bool isWidescreen() {
-  return stc_slippi_is_widescreen != 0;
-}
+Text* CreateSlippiPremadeText(int playerIndex, int messageId, int gx_link, float x, float y, float z, float scale);
+int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const GXColor* outlineColor, const char* format, float scale, float x, float y, float outlineSize);
+SlippiCSSDataTable* GetSlpCSSDT(void);
+ExiSlippi_MatchState_Response* MSRB(void);
+int GetRemotePlayerCount(void);
+bool IsSlippiOnlineCSS(void);
+bool IsOnCSSNameEntryScreen(void);
+bool isConnected(void);
+bool isWidescreen(void);
 
 #endif  // SLIPPI_H

@@ -1,3 +1,6 @@
+#ifndef SLIPPI_CSS_SHEIK_SELECTOR_H
+#define SLIPPI_CSS_SHEIK_SELECTOR_H
+
 #include "../../Slippi.h"
 
 typedef struct CSSIcon {
@@ -193,5 +196,7 @@ JOBJ *selectorJobj;
 
 extern CSSIcon stc_css_icon_data;
 
-void InitSheikSelector();
-void UpdateSheikSelector();
+void InitSheikSelector(void);
+void UpdateSheikSelector(void);
+
+#endif // SLIPPI_CSS_SHEIK_SELECTOR_H

@@ -3,6 +3,7 @@
 80005358:blr
 800055f0:ExiSlippi_Transfer
 80005610:ExiSlippi_LoadMatchState
+80005614:Slippi_CSSDataRef
 800056a0:MEX_GetSSMID
 800056a8:Audio_RequestSSMLoad
 800056b4:_internal_createSlippiPremadeText

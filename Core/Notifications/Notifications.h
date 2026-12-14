@@ -39,47 +39,9 @@ typedef struct NotificationMessage {
     int messageId;                    // Message Id
 } NotificationMessage;
 
-NotificationMessage *CreateNotificationMessage(int messageId, SlippiNotificationType type) {
-    NotificationMessage *msg = calloc(sizeof(NotificationMessage));
-    msg->type = type;
-    msg->state = SLP_NOT_STATE_STARTING;
-    msg->framesLeft = DEFAULT_ANIM_FRAMES;
-    msg->animationFrames = DEFAULT_ANIM_FRAMES;
-    msg->messageId = messageId;
-    msg->desctructorFunc = HSD_Free;
-    msg->textData = NULL;
-    return msg;
-}
-
-void DestroyNotificationMessage(NotificationMessage* message) {
-    if(!message) {
-        return;
-    }
-
-    message->jobjSet = NULL;
-
-    if(message->textData) {
-        st_destroy(message->textData);
-    }
-
-    if(message->text) {
-        Text_Destroy(message->text);
-    }
-
-    HSD_Free(message);
-}
-
-/** Functions **/
-void ListenForNotifications();
-
-void UpdateNotifications();
-
-int GetNextNotificationMessageID();
-
-bool CanAddNewMessage();
-
-void UpdateNotificationMessage(GOBJ *gobj);
-
+void DestroyNotificationMessage(NotificationMessage* message);
+void ListenForNotifications(void);
 void CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *message);
+bool CanAddNewMessage(void);
 
 #endif // SLIPPI_CORE_NOTIFICATION_H

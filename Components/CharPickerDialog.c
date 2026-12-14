@@ -9,7 +9,7 @@
 #include <mex.h>
 #include "CharStageIcon.h"
 
-void SelectRandomChar(CharPickerDialog *cpd) {
+static void SelectRandomChar(CharPickerDialog *cpd) {
   cpd->state.char_selection_idx = HSD_Randi(CPD_LAST_INDEX);
 }
 

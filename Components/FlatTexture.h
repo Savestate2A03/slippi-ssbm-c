@@ -44,8 +44,8 @@ typedef struct FlatTexture {
 FlatTexture *FlatTexture_Init(GUI_GameSetup *gui);
 void FlatTexture_Free(FlatTexture *ft);
 
-void FlatTexture_SetVisibility(FlatTexture *ft, u8 is_visible);
 void FlatTexture_SetTexture(FlatTexture *ft, FlatTexture_Texture tex);
+void FlatTexture_SetVisibility(FlatTexture *ft, u8 is_visible);
 void FlatTexture_SetPos(FlatTexture *ft, Vec3 p);
 void FlatTexture_SetPosCorners(FlatTexture *ft, Vec3 tl, Vec3 tr, Vec3 bl, Vec3 br);
 void FlatTexture_SetSize(FlatTexture *ft, float width, float height);

@@ -8,8 +8,13 @@
 
 #include "../../../Files.h"
 #include "../../../Game/Sounds.h"
-#include "../../../Game/SysText.c"
 #include "../../../Slippi.h"
+
+// Forward-declared local functions
+static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank);
+static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status);
+static void UpdateRankChangeAnim(void);
+static void UpdateRatingChange(void);
 
 /* static const variables */
 static const char* RANK_STRINGS[] = {
@@ -70,7 +75,7 @@ static GXColor COLORS[GXCOLOR_MAX] = {
     {0xaa, 0xad, 0xb2, 0xff}   // 5: GXCOLOR_LIGHT_GRAY
 };  // Size: 6 (GXCOLOR_MAX)
 
-void GetRankInfo(ExiSlippi_GetRank_Response* resp) {
+static void GetRankInfo(ExiSlippi_GetRank_Response* resp) {
   // Get cached rank info from rust
   ExiSlippi_GetRank_Query* q = calloc(sizeof(ExiSlippi_GetRank_Query));
   q->command = ExiSlippi_Command_GET_RANK;
@@ -79,7 +84,7 @@ void GetRankInfo(ExiSlippi_GetRank_Response* resp) {
   HSD_Free(q);
 }
 
-void FetchRankInfo() {
+static void FetchRankInfo(void) {
   // OSReport("Fetching rank info...\n");
   // Send dolphin command to pull rank data
   ExiSlippi_FetchRank_Query* q = calloc(sizeof(ExiSlippi_FetchRank_Query));
@@ -88,7 +93,7 @@ void FetchRankInfo() {
   HSD_Free(q);
 }
 
-void InitRankInfo() {
+void InitRankInfo(void) {
   // Allocate rank info data
   rankInfoResp = calloc(sizeof(ExiSlippi_GetRank_Response));
 
@@ -127,7 +132,7 @@ void InitRankInfo() {
       rankInfoResp->status);
 }
 
-void SetRankIcon(SlippiRank rank) {
+static void SetRankIcon(SlippiRank rank) {
   if (rankIconJobj) {
     // Set rank icon
     JOBJ_ForEachAnim(rankIconJobj, 6, 0x400, AOBJ_ReqAnim, 1, (float)rank);  // HSD_TypeMask::TOBJ 0x400
@@ -137,7 +142,7 @@ void SetRankIcon(SlippiRank rank) {
 }
 
 // Returns length of the rating string
-void SetRankText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
+static void SetRankText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
   sprintf(BUFFER, RANK_STRINGS[rank]);
 
   Text_SetText(text, rankSubtextId, BUFFER);
@@ -175,7 +180,7 @@ void SetRankText(SlippiRank rank, float rating, uint matches_played, RankInfo_Fe
   lastRatingTextLen = strlen(BUFFER);
 }
 
-void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
+static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
   GOBJ* gobj = GObj_Create(0x4, 0x5, 0x80);
   rankIconJobj = JOBJ_LoadJoint(slpCss->rankIcons->jobj);
 
@@ -200,7 +205,7 @@ void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
   GObj_AddGXLink(gobj, GXLink_Common, 1, 129);
 }
 
-void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
+static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
   // Create text object for rank info
   text = Text_CreateText(0, 0);
   text->kerning = 1;
@@ -229,7 +234,7 @@ void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankIn
   Text_SetColor(text, loaderSubtextId, &COLORS[GXCOLOR_YELLOW]);
 }
 
-void UpdateRankInfo() {
+void UpdateRankInfo(void) {
   bool enabled = rankInfoResp->visibility & (1 << VISIBILITY_LOCAL);
   if (!enabled) {
     return;
@@ -329,13 +334,13 @@ void UpdateRankInfo() {
   }
 }
 
-float InterpRating(float ratingOrdinal, float ratingChange) {
+static float InterpRating(float ratingOrdinal, float ratingChange) {
   // Percent completion of rating increment
   float completion = ratingUpdateTimer / (float)ratingChangeLen;
   return (ratingOrdinal - ratingChange) + (ratingChange * completion);
 }
 
-int GetRatingChangeSFX(float ratingChange /* unused */) {
+static int GetRatingChangeSFX(float ratingChange /* unused */) {
   if (rankInfoResp->ratingChange > 0) {
     return TICK_UP;
   }
@@ -346,7 +351,7 @@ int GetRatingChangeSFX(float ratingChange /* unused */) {
   }
 }
 
-int GetRankChangeSFX() {
+static int GetRankChangeSFX(void) {
   if (rankInfoResp->rankChange > 0) {
     return RANK_UP_SMALL;
   } else if (rankInfoResp->rankChange < 0) {
@@ -356,7 +361,7 @@ int GetRankChangeSFX() {
   }
 }
 
-void UpdateRankChangeAnim() {
+static void UpdateRankChangeAnim(void) {
   if (ratingUpdateTimer >= ratingChangeLen) {
     const int rankAnimFrame = ratingUpdateTimer - ratingChangeLen;
     if (rankAnimFrame > 0 && rankAnimFrame < RANK_CHANGE_LEN) {
@@ -366,7 +371,7 @@ void UpdateRankChangeAnim() {
   }
 }
 
-void UpdateRatingChange() {
+static void UpdateRatingChange(void) {
   // Increment rating ordinal text
   if (ratingUpdateTimer % 2 == 1 && ratingUpdateTimer < ratingChangeLen) {
     // Calculate rating increment for counting effect

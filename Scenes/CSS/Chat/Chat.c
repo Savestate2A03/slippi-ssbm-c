@@ -5,9 +5,7 @@
 #include "../../../ExiSlippi.h"
 #include "../../../Common.h"
 
-#include "../../../Core/Notifications/Notifications.c"
 #include "../../../Core/Notifications/Chat/ChatNotifications.h"
-#include "../../../Core/Notifications/Chat/Text.c"
 
 #define CHAT_WINDOW_FRAMES 60*2.5           // 4 seconds at 60fps
 #define CHAT_ALLOW_COMMAND_FRAMES 60*0.2    // 1.5 seconds at 60fps
@@ -17,17 +15,25 @@ GOBJ *_chatWindowGOBJ = NULL;
 
 ExiSlippi_GetPlayerSettings_Response *playerSettingsResp = NULL;
 
-void FreeChat(void *ptr) {
+// Forward-declared local functions
+static void UpdateChat(void);
+static void CreateAndOpenChatWindow(void);
+static void UpdateChatWindow(GOBJ *gobj);
+static void CloseChatWindow(JOBJ *jobj, ChatWindowData *data);
+static int PadGetChatEffectiveInput(bool checkForCommands);
+static void SendOutgoingChatCommand(int messageId);
+
+static void FreeChat(void *ptr) {
     _chatMainGOBJ = NULL;
     if (ptr) HSD_Free(ptr);
 }
 
-void FreeChatWindow(void *ptr) {
+static void FreeChatWindow(void *ptr) {
     _chatWindowGOBJ = NULL;
     if (ptr) HSD_Free(ptr);
 }
 
-void InitChatMessages() {
+void InitChatMessages(void) {
     playerSettingsResp = calloc(sizeof(ExiSlippi_GetPlayerSettings_Response));
 
     // Let's fetch the settings
@@ -43,7 +49,7 @@ void InitChatMessages() {
  * 1 - Handle Chat Window
  * 2 - Send Chat Command to Dolphin
  */
-void ListenForChatInput() {
+void ListenForChatInput(void) {
     // OSReport("ListenForChatInput 0x%x 0x%x 0x%x 0x%x 0x%x\n",_chatMainGOBJ, _chatMainGOBJ->previous, _chatMainGOBJ->next, _chatMainGOBJ->previousOrdered, _chatMainGOBJ->nextOrdered);
     if (GOBJ_IsAlive(_chatMainGOBJ)) return;
     // OSReport("Initializing Chat Input Listener.... 0x%x\n", _chatMainGOBJ);
@@ -59,13 +65,13 @@ void ListenForChatInput() {
 /**
  * Checks for input and handles chat window
  */
-void UpdateChat() {
+static void UpdateChat(void) {
     // if window is already created return
     if (GOBJ_IsAlive(_chatWindowGOBJ)) return;
     CreateAndOpenChatWindow();
 }
 
-void CreateAndOpenChatWindow() {
+static void CreateAndOpenChatWindow(void) {
     int chatInput = PadGetChatEffectiveInput(false);
     // Return if not input
     if (chatInput <= 0) return;
@@ -101,7 +107,7 @@ void CreateAndOpenChatWindow() {
  * 2 - Checks for input to Send Chat Command to Dolphin
  * 3 - Checks for input to Close Window
  */
-void UpdateChatWindow(GOBJ *gobj) {
+static void UpdateChatWindow(GOBJ *gobj) {
     // OSReport("UpdateChatWindow\n");
     ChatWindowData *data = gobj->userdata;
     JOBJ *jobj = (JOBJ *) gobj->hsd_object;
@@ -155,7 +161,7 @@ void UpdateChatWindow(GOBJ *gobj) {
 /**
  * Closes and destroy the chat window object
  */
-void CloseChatWindow(JOBJ *jobj, ChatWindowData *data) {
+static void CloseChatWindow(JOBJ *jobj, ChatWindowData *data) {
     JOBJ_SetFlagsAll(jobj, JOBJ_HIDDEN);
     Text *t = data->text;
     Text_Destroy(t);
@@ -167,7 +173,11 @@ void CloseChatWindow(JOBJ *jobj, ChatWindowData *data) {
     _chatWindowGOBJ = NULL;
 }
 
-ChatInput *PadGetChatInput(bool checkForCommands) {
+/**
+ * Checks if any player has pressed a button that toggles
+ * the chat window or a chat command
+ */
+static ChatInput *PadGetChatInput(bool checkForCommands) {
     ChatInput *input = calloc(sizeof(ChatInput));
     input->input = -1;
     input->playerIndex = -1;
@@ -216,7 +226,12 @@ ChatInput *PadGetChatInput(bool checkForCommands) {
     return input;
 }
 
-int PadGetChatEffectiveInput(bool checkForCommands) {
+/**
+ * Retrieves the ChatInput#input value directly
+ * @param checkForCommands
+ * @return ChatInput#input value
+ */
+static int PadGetChatEffectiveInput(bool checkForCommands) {
     ChatInput *chatInput = PadGetChatInput(checkForCommands);
     int res = chatInput->input;
     HSD_Free(chatInput);
@@ -226,7 +241,7 @@ int PadGetChatEffectiveInput(bool checkForCommands) {
 /**
  * Sends EXI Command to Dolphin for a new chat message
  */
-void SendOutgoingChatCommand(int messageId) {
+static void SendOutgoingChatCommand(int messageId) {
     OutgoingChatMessageBuffer *buffer = HSD_MemAlloc(sizeof(OutgoingChatMessageBuffer));
     buffer->cmd = SLIPPI_CMD_SendChatMessage;
     buffer->messageId = messageId;

@@ -3,10 +3,10 @@
 
 #include "../../../Slippi.h"
 #include "Text.h"
-#include "../../Scenes/CSS/Chat/Chat.h"
+#include "../../../Scenes/CSS/Chat/Chat.h"
 #include "../../../Common.h"
 
-int GetGroupIndex(int groupId) {
+static int GetGroupIndex(int groupId) {
     int groupIndex = 0;
 
     switch (groupId) {
@@ -30,7 +30,7 @@ int GetGroupIndex(int groupId) {
     return groupIndex;
 }
 
-char *GetHeaderText(int groupId) {
+static char *GetHeaderText(int groupId) {
     int groupIndex = GetGroupIndex(groupId);
     return HEADER_STRINGS[groupIndex];
 }

@@ -74,13 +74,13 @@ void CSIcon_Free(CSIcon *icon);
 
 void CSIcon_SetMaterial(CSIcon *icon, CSIcon_Material matIdx);
 CSIcon_Material CSIcon_ConvertCharToMat(int charId);
-CSIcon_Material CSIcon_ConvertStageToMat(int stageId);
 int CSIcon_ConvertMatToChar(CSIcon_Material mat);
+CSIcon_Material CSIcon_ConvertStageToMat(int stageId);
 int CSIcon_ConvertMatToStage(CSIcon_Material mat);
 
-void CSIcon_SetVisibility(CSIcon *icon, u8 is_visible);
 void CSIcon_SetPos(CSIcon *icon, Vec3 p);
 void CSIcon_SetSelectState(CSIcon *icon, CSIcon_Select_State state);
+void CSIcon_SetVisibility(CSIcon *icon, u8 is_visible);
 void CSIcon_SetStockIconVisibility(CSIcon *icon, u8 is_visible);
 
 #endif

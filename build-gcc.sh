@@ -185,7 +185,9 @@ BUILD_SCENE GameSetup \
     Components/StockIcon.c \
     Components/GameResult.c \
     Components/TurnIndicator.c \
-    Game/Characters.c
+    Game/Characters.c \
+    Extras.c \
+    Slippi.c
 BUILD_SCENE SlippiCSS Scenes/CSS/SlippiCSSSetup.c
 
 # move artifacts into build folder

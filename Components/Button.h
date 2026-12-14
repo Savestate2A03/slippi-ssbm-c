@@ -25,10 +25,9 @@ typedef struct Button {
 
 Button *Button_Init(GUI_GameSetup *gui);
 void Button_Free(Button *btn);
-
-void Button_SetVisibility(Button *btn, u8 is_visible);
-void Button_SetHover(Button *btn, u8 is_hover);
 void Button_SetMaterial(Button *btn, Button_Material matIdx);
+void Button_SetHover(Button *btn, u8 is_hover);
+void Button_SetVisibility(Button *btn, u8 is_visible);
 void Button_SetPos(Button *btn, Vec3 p);
 
 #endif

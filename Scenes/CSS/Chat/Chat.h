@@ -26,43 +26,14 @@ typedef struct ChatWindowData {
     int delayedFrames;  // Frames Counter used to allow sending another chat command
 } ChatWindowData;
 
-ExiSlippi_GetPlayerSettings_Response *playerSettingsResp; // Player settings
+extern ExiSlippi_GetPlayerSettings_Response *playerSettingsResp; // Player settings
 
 typedef struct ChatInput {
     int playerIndex;
     int input;
 } ChatInput;
 
-/** functions **/
-void FreeChat(void *ptr);
-
-void SendOutgoingChatCommand(int messageId);
-
-void FreeChatWindow(void *ptr);
-
-void ListenForChatInput();
-
-void UpdateChat();
-
-void UpdateChatWindow(GOBJ *gobj);
-
-void CreateAndOpenChatWindow();
-
-void CloseChatWindow(JOBJ *jobj, ChatWindowData *data);
-
-
-/**
- * Checks if any player has pressed a button that toggles
- * the chat window or a chat command
- */
-ChatInput *PadGetChatInput(bool checkForCommands);
-
-/**
- * Retrieves the ChatInput#input value directly
- * @param checkForCommands
- * @return ChatInput#input value
- */
-int PadGetChatEffectiveInput(bool checkForCommands);
-
+void InitChatMessages(void);
+void ListenForChatInput(void);
 
 #endif // SLIPPI_CSS_CHAT_H

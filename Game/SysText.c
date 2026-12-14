@@ -2,8 +2,9 @@
 #define GAME_SYS_TEXT_C
 
 #include "SysText.h"
+#include <stdarg.h>
 
-SysText *st_create(){
+SysText *st_create(void){
     SysText *component = calloc(sizeof(SysText));
     component->chars = NULL;
     component->charsCount = 0;
@@ -55,77 +56,77 @@ SysText *st_color(u8 r, u8 g, u8 b) {
     return st_push(st_create(), 4, TEXT_OP_CODE_COLOR, r, g, b);
 }
 
-SysText *st_end_color() {
+SysText *st_end_color(void) {
     return st_push(st_create(), 1, TEXT_OP_CODE_CLEAR_COLOR);
-};
+}
 
-SysText *st_kern() {
+SysText *st_kern(void) {
     return st_push(st_create(), 1, TEXT_OP_CODE_KERNING);
-};
+}
 
-SysText *st_space() {
+SysText *st_space(void) {
     return st_push(st_create(), 1, TEXT_OP_CODE_SPACE);
-};
+}
 
-SysText st_end_kern() {
+SysText st_end_kern(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_NO_KERNING},
             .charsCount = 1,
     };
-};
+}
 
-SysText *st_left() {
+SysText *st_left(void) {
     return st_push(st_create(), 1, TEXT_OP_CODE_LEFT_ALIGNED);
-};
+}
 
-SysText st_end_left() {
+SysText st_end_left(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_RESET_LEFT_ALIGN},
             .charsCount = 1,
     };
-};
+}
 
-SysText st_center() {
+SysText st_center(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_CENTERED},
             .charsCount = 1,
     };
-};
+}
 
-SysText st_end_center() {
+SysText st_end_center(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_RESET_CENTERED},
             .charsCount = 1,
     };
-};
+}
 
-SysText st_right() {
+SysText st_right(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_RIGHT_ALIGNED},
             .charsCount = 1,
     };
-};
+}
 
-SysText st_end_right() {
+SysText st_end_right(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_RESET_RIGHT_ALIGN},
             .charsCount = 1,
     };
-};
+}
 
-SysText st_fit() {
+SysText st_fit(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_FITTING},
             .charsCount = 1,
     };
-};
+}
 
-SysText st_end_fit() {
+SysText st_end_fit(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_NO_FITTING},
             .charsCount = 1,
     };
-};
+}
 
 SysText st_scale(u16 x, u16 y) {
     return (SysText) {
@@ -134,14 +135,14 @@ SysText st_scale(u16 x, u16 y) {
                                (char) (y >> 8), (char) (y & 0xFF)},
             .charsCount = 5,
     };
-};
+}
 
-SysText st_reset_scale() {
+SysText st_reset_scale(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_RESET_SCALE},
             .charsCount = 1,
     };
-};
+}
 
 SysText st_offset(s16 x, s16 y) {
     return (SysText) {
@@ -150,14 +151,14 @@ SysText st_offset(s16 x, s16 y) {
                                (char) (y >> 8), (char) (y & 0xFF)},
             .charsCount = 5,
     };
-};
+}
 
 SysText st_pause(u16 delay) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_PAUSE, (char) (delay >> 8), (char) (delay & 0xFF)},
             .charsCount = 3,
     };
-};
+}
 
 SysText st_type_speed(u16 per_char, u16 per_line) {
     return (SysText) {
@@ -166,14 +167,14 @@ SysText st_type_speed(u16 per_char, u16 per_line) {
                                (char) (per_line >> 8), (char) (per_line & 0xFF)},
             .charsCount = 5,
     };
-};
+}
 
-SysText st_br() {
+SysText st_br(void) {
     return (SysText) {
             .chars = (char[]) {(char) TEXT_OP_CODE_LINE_BREAK},
             .charsCount = 1,
     };
-};
+}
 
 SysText *st_character(int ch, bool isShiftJis) {
     int pos = -1;
@@ -217,15 +218,15 @@ SysText *st_build_text(char *str, bool isShiftJis) {
     }
 
     return component;
-};
+}
 
 SysText *st_text(char *str) {
     return st_build_text(str, false);
-};
+}
 
 SysText *st_sjis_text(char *str) {
     return st_build_text(str, true);
-};
+}
 
 /**
  * Joins together multiple SysText components into a single one, freeing all the others.

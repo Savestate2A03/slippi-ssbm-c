@@ -29,8 +29,6 @@ typedef struct CharPickerDialog {
   u8 (*get_next_color)(u8, u8, int);
 } CharPickerDialog;
 
-void SelectRandomChar(CharPickerDialog *cpd);
-
 CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, void *on_close, void *get_next_color);
 void CharPickerDialog_Free(CharPickerDialog *cpd);
 

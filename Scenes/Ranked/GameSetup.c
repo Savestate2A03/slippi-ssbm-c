@@ -1,5 +1,6 @@
 #include "GameSetup.h"
 
+#include "../../Extras.h"
 #include "../../Slippi.h"
 #include "../../Components/Button.h"
 #include "../../Components/CharStageBoxSelector.h"
@@ -8,11 +9,40 @@
 #include "../../Files.h"
 #include "../../Game/Characters.h"
 #include "../../Game/Sounds.h"
-#include "../CSS/RankInfo/RankInfo.h"
+
+// MexTK resolves these by name from mnFunction.txt
+void minor_load(GameSetup_SceneData *minor_data);
+void minor_think(void);
+void minor_exit(GameSetup_SceneData *minor_data);
 
 static HSD_Archive *gui_archive;
 static GUI_GameSetup *gui_assets;
 static GameSetup_Data *data;
+
+// Forward-declared local functions
+static void InitState(void);
+static void InitSteps(void);
+static void InitHeader(void);
+static void InitAllSelectorJobjs(void);
+static void CObjThink(GOBJ *gobj);
+static void InputsThink(GOBJ *gobj);
+static void TerminateConnection(void);
+static void HandleOpponentStep(void);
+static void CompleteCurrentStep(int committed_count);
+static void CompleteGamePrep(void);
+static void SetMatchSelections(u8 char_id, u8 char_color, u8 char_option, u16 stage_id, u8 stage_option);
+static void PrepareCurrentStep(void);
+static void UpdateTimeline(void);
+static void ShowDisconnectedMessage(void);
+static void UpdateHoverDisplays(void);
+static u8 UpdateTimer(void);  // Returns bool indicating if time is elapsed
+static void IncrementSelectorIndex(void);
+static void DecrementSelectorIndex(void);
+static void ResetSelectorIndex(void);
+static void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection);
+static u8 GetNextColor(u8 charId, u8 colorId, int incr);
+static u8 GetVanilaMaxColors(u8 charId);
+static u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx);
 
 static void LoopAnim(AOBJ *aobj) {
   AOBJ_SetFlags(aobj, AOBJ_LOOP);
@@ -140,7 +170,7 @@ void minor_load(GameSetup_SceneData *minor_data) {
   BGM_Play(93 + HSD_Randi(2));
 }
 
-void minor_think() {
+void minor_think(void) {
   // If current step is completed, process finished
   // TODO: Add some kind of delay/display to indicate which stage was selected
   if (data->state.should_terminate) {
@@ -175,7 +205,7 @@ void minor_exit(GameSetup_SceneData *minor_data) {
   // OSReport("minor exit\n");
 }
 
-void InitState() {
+static void InitState(void) {
   data->state.selector_idx = -1;  // Start with nothing selected, will update for the selector
   data->state.selected_values_count = 0;
 }
@@ -193,7 +223,7 @@ static RightArrow *InitStepArrow(CSIcon *icon) {
   return arrow;
 }
 
-void InitStrikingSteps() {
+static void InitStrikingSteps(void) {
   ExiSlippi_MatchState_Response *match_state = data->match_state;
 
   data->step_count = 5;
@@ -295,7 +325,7 @@ void InitStrikingSteps() {
   }
 }
 
-void InitCounterpickingSteps() {
+static void InitCounterpickingSteps(void) {
   ExiSlippi_MatchState_Response *match_state = data->match_state;
   GameSetup_SceneData *scene_data = data->scene_data;
 
@@ -366,7 +396,7 @@ void InitCounterpickingSteps() {
   data->steps[3].arrow = InitStepArrow(data->steps[3].display_icons[0]);
 }
 
-void InitSteps() {
+static void InitSteps(void) {
   switch (data->process_type) {
     case GameSetup_Process_Type_STAGE_STRIKING:
       InitStrikingSteps();
@@ -377,7 +407,7 @@ void InitSteps() {
   }
 }
 
-void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank) {
+static void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank) {
   const float RANK_TEXT_OFFSET = 355.f;
 
   float offsetXPos = xPos;
@@ -436,7 +466,7 @@ void InitPlayerInfo(u8 align, float xPos, char *name, char *code, s8 rank) {
   GObj_AddGXLink(gobj, GXLink_Common, 1, 129);
 }
 
-void InitHeader() {
+static void InitHeader(void) {
   GameSetup_SceneData *minor_data = data->scene_data;
 
   // Init timer subtext
@@ -482,7 +512,7 @@ void InitHeader() {
   }
 }
 
-void InitSelectorJobjs(CSIcon_Material *iconMats, CSBoxSelector **selectors, int count) {
+static void InitSelectorJobjs(CSIcon_Material *iconMats, CSBoxSelector **selectors, int count) {
   float gap = 8;
   float yPos = 5;
   float xPos = 0;
@@ -507,7 +537,7 @@ void InitSelectorJobjs(CSIcon_Material *iconMats, CSBoxSelector **selectors, int
   }
 }
 
-void InitAllSelectorJobjs() {
+static void InitAllSelectorJobjs(void) {
   ExiSlippi_MatchState_Response *match_state = data->match_state;
 
   if (data->process_type == GameSetup_Process_Type_STAGE_STRIKING) {
@@ -545,7 +575,7 @@ void InitAllSelectorJobjs() {
   StockIcon_SetIcon(data->char_selectors[0]->icon->stock_icon, charId, colorId);
 }
 
-void ResetButtonState(u8 is_visible) {
+static void ResetButtonState(u8 is_visible) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   for (int i = 0; i < data->button_count; i++) {
@@ -571,7 +601,7 @@ void ResetButtonState(u8 is_visible) {
   FlatTexture_SetVisibility(data->description, !is_visible);
 }
 
-void CObjThink(GOBJ *gobj) {
+static void CObjThink(GOBJ *gobj) {
   COBJ *cobj = gobj->hsd_object;
 
   if (!CObj_SetCurrent(cobj)) {
@@ -585,7 +615,7 @@ void CObjThink(GOBJ *gobj) {
   CObj_EndCurrent();
 }
 
-void UpdateButtonHoverPos(u64 scrollInputs) {
+static void UpdateButtonHoverPos(u64 scrollInputs) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
   int btnCnt = step->hide_secondary_button ? 1 : data->button_count;
 
@@ -614,7 +644,7 @@ void UpdateButtonHoverPos(u64 scrollInputs) {
   }
 }
 
-void HandleDisconnectInputs() {
+static void HandleDisconnectInputs(void) {
   u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
   if (data->disconnect_frames < 30) {
@@ -629,7 +659,7 @@ void HandleDisconnectInputs() {
   }
 }
 
-void HandleStageInputs(GameSetup_Step *step) {
+static void HandleStageInputs(GameSetup_Step *step) {
   u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
   u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
@@ -726,7 +756,7 @@ void HandleStageInputs(GameSetup_Step *step) {
   UpdateHoverDisplays();
 }
 
-void HandleCharacterInputs(GameSetup_Step *step) {
+static void HandleCharacterInputs(GameSetup_Step *step) {
   u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
   u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
 
@@ -782,7 +812,7 @@ void HandleCharacterInputs(GameSetup_Step *step) {
   UpdateHoverDisplays();
 }
 
-void InputsThink(GOBJ *gobj) {
+static void InputsThink(GOBJ *gobj) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   if (data->state.is_disconnect) {
@@ -843,7 +873,7 @@ void InputsThink(GOBJ *gobj) {
 
 // Drops the connection to the opponent. InputsThink sees the disconnect in the match state and
 // handles it from there
-void TerminateConnection() {
+static void TerminateConnection(void) {
   ExiSlippi_CleanupConnection_Query *ccq = calloc(sizeof(ExiSlippi_CleanupConnection_Query));
   ccq->command = ExiSlippi_Command_CLEANUP_CONNECTION;
   ExiSlippi_Transfer(ccq, sizeof(ExiSlippi_CleanupConnection_Query), ExiSlippi_TransferMode_WRITE);
@@ -902,7 +932,7 @@ static u8 IsOpponentStepLegal(GameSetup_Step *step, ExiSlippi_FetchStep_Response
   }
 }
 
-void HandleOpponentStep() {
+static void HandleOpponentStep(void) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   // Check if we've timed out waiting for opponent
@@ -948,7 +978,7 @@ void HandleOpponentStep() {
   UpdateTimeline();
 }
 
-void CompleteCurrentStep(int committed_count) {
+static void CompleteCurrentStep(int committed_count) {
   // Get and complete current step
   GameSetup_Step *step = &data->steps[data->state.step_idx];
   step->state = GameSetup_Step_State_COMPLETE;
@@ -1040,7 +1070,7 @@ void CompleteCurrentStep(int committed_count) {
   }
 }
 
-void CompleteGamePrep() {
+static void CompleteGamePrep(void) {
   ExiSlippi_OverwriteSelections_Query *osq = calloc(sizeof(ExiSlippi_OverwriteSelections_Query));
 
   // Init empty stages array to populate with stage ids
@@ -1116,7 +1146,7 @@ void CompleteGamePrep() {
   data->state.is_complete = true;
 }
 
-void SetMatchSelections(u8 char_id, u8 char_color, u8 char_option, u16 stage_id, u8 stage_option) {
+static void SetMatchSelections(u8 char_id, u8 char_color, u8 char_option, u16 stage_id, u8 stage_option) {
   ExiSlippi_SetSelections_Query *ssq = calloc(sizeof(ExiSlippi_SetSelections_Query));
   ssq->command = ExiSlippi_Command_SET_MATCH_SELECTIONS;
   ssq->team_id = 0;
@@ -1129,7 +1159,7 @@ void SetMatchSelections(u8 char_id, u8 char_color, u8 char_option, u16 stage_id,
   ExiSlippi_Transfer(ssq, sizeof(ExiSlippi_SetSelections_Query), ExiSlippi_TransferMode_WRITE);
 }
 
-void PrepareStageStep(GameSetup_Step *step) {
+static void PrepareStageStep(GameSetup_Step *step) {
   // Disable stages that cannot be selected and move selector index
   // Pokemon is the last stage, make array large enough to fit a bool for all of them
   u8 shouldDisableMat[CSIcon_LAST_STAGE_MAT_IDX + 1] = {false};
@@ -1185,7 +1215,7 @@ void PrepareStageStep(GameSetup_Step *step) {
   ResetButtonState(false);
 }
 
-void PrepareCharacterStep(GameSetup_Step *step) {
+static void PrepareCharacterStep(GameSetup_Step *step) {
   // We don't use the selector on char steps
   data->state.selector_idx = -1;
 
@@ -1206,7 +1236,7 @@ void PrepareCharacterStep(GameSetup_Step *step) {
   CharPickerDialog_CloseDialog(data->char_picker_dialog);
 }
 
-void PrepareCurrentStep() {
+static void PrepareCurrentStep(void) {
   // Do nothing if step outside of bounds
   if (data->state.step_idx >= data->step_count) {
     return;
@@ -1255,7 +1285,7 @@ void PrepareCurrentStep() {
   }
 }
 
-void UpdateTimeline() {
+static void UpdateTimeline(void) {
   float xPos = -26;
   float yPos = -17.5;
 
@@ -1331,7 +1361,7 @@ void UpdateTimeline() {
   }
 }
 
-void ShowDisconnectedMessage() {
+static void ShowDisconnectedMessage(void) {
   data->state.is_disconnect = true;
   data->disconnect_frames = 0;
 
@@ -1367,7 +1397,7 @@ void ShowDisconnectedMessage() {
   SFX_PlayCommon(CommonSound_ERROR);
 }
 
-void UpdateHoverDisplays() {
+static void UpdateHoverDisplays(void) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   // Update selector position
@@ -1383,7 +1413,7 @@ void UpdateHoverDisplays() {
   }
 }
 
-u8 UpdateTimer() {
+static u8 UpdateTimer(void) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   int seconds_elapsed = data->timer_frames / 60;
@@ -1445,20 +1475,20 @@ static void ModifySelectorIndex(int change) {
   }
 }
 
-void IncrementSelectorIndex() {
+static void IncrementSelectorIndex(void) {
   ModifySelectorIndex(1);
 }
 
-void DecrementSelectorIndex() {
+static void DecrementSelectorIndex(void) {
   ModifySelectorIndex(-1);
 }
 
-void ResetSelectorIndex() {
+static void ResetSelectorIndex(void) {
   data->state.selector_idx = -1;
   ModifySelectorIndex(1);
 }
 
-void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection) {
+static void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   // Copy selections from dialog to selector
@@ -1472,7 +1502,7 @@ void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection) {
   ResetButtonState(true);
 }
 
-u8 GetNextColor(u8 charId, u8 colorId, int incr) {
+static u8 GetNextColor(u8 charId, u8 colorId, int incr) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   int newCol = colorId + incr;
@@ -1492,7 +1522,7 @@ u8 GetNextColor(u8 charId, u8 colorId, int incr) {
   return newCol;
 }
 
-u8 GetVanilaMaxColors(u8 charId) {
+static u8 GetVanilaMaxColors(u8 charId) {
   // Returns the maximum number of colors for a character in vanilla Melee. We do this because since we display icons
   // for a selected color on the opponent's side, we have to show a color they actually have. Additionally giving one side
   // more colors sort of messes up the "force only one player per color" rule
@@ -1531,7 +1561,7 @@ u8 GetVanilaMaxColors(u8 charId) {
   }
 }
 
-u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx) {
+static u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx) {
   // Check persistent color ban (in the case the same color was picked in double blind)
   u8 colorBanActive = data->scene_data->color_ban_active;
   u8 bannedColorChar = data->scene_data->color_ban_char;

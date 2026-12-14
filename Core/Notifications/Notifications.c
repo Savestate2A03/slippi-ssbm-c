@@ -2,17 +2,57 @@
 #define SLIPPI_CORE_NOTIFICATION_C
 
 #include "Notifications.h"
-#include "Chat/ChatNotifications.c"
+#include "Chat/ChatNotifications.h"
+
+// Forward-declared local functions
+static void UpdateNotifications(void);
+static void UpdateNotificationMessage(GOBJ *gobj);
+static int GetNextNotificationMessageID(void);
 
 GOBJ *_notificationsGOBJ = NULL;
 int LastNotificationMessageID = -1; // Initial Notification Message ID to always add to the bottom of the list
 
-void FreeNotifications(void *ptr) {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+
+static NotificationMessage *CreateNotificationMessage(int messageId, SlippiNotificationType type) {
+    NotificationMessage *msg = calloc(sizeof(NotificationMessage));
+    msg->type = type;
+    msg->state = SLP_NOT_STATE_STARTING;
+    msg->framesLeft = DEFAULT_ANIM_FRAMES;
+    msg->animationFrames = DEFAULT_ANIM_FRAMES;
+    msg->messageId = messageId;
+    msg->desctructorFunc = HSD_Free;
+    msg->textData = NULL;
+    return msg;
+}
+
+#pragma GCC diagnostic pop
+
+void DestroyNotificationMessage(NotificationMessage* message) {
+    if(!message) {
+        return;
+    }
+
+    message->jobjSet = NULL;
+
+    if(message->textData) {
+        st_destroy(message->textData);
+    }
+
+    if(message->text) {
+        Text_Destroy(message->text);
+    }
+
+    HSD_Free(message);
+}
+
+static void FreeNotifications(void *ptr) {
     _notificationsGOBJ = NULL;
     LastNotificationMessageID = -1;
 }
 
-void InitNotifications() {
+static void InitNotifications(void) {
     if (GOBJ_IsAlive(_notificationsGOBJ)) return;
     // OSReport("Initializing Notifications Listener.... 0x%x\n", _notificationsGOBJ);
 
@@ -32,12 +72,12 @@ void InitNotifications() {
  * This method handles a proc that checks for notifications coming in
  * to popup on the screen.
  */
-void ListenForNotifications() {
+void ListenForNotifications(void) {
     InitNotifications();
     ListenForChatNotifications();
 }
 
-void UpdateNotifications() {
+static void UpdateNotifications(void) {
     // TODO: should check some static address queue and Create a NotificationMessage
 }
 
@@ -68,7 +108,7 @@ void CreateAndAddNotificationMessage(SlpCSSDesc *slpCss, NotificationMessage *me
 }
 
 
-void UpdateNotificationMessage(GOBJ *gobj) {
+static void UpdateNotificationMessage(GOBJ *gobj) {
     NotificationMessage *msg = gobj->userdata;
     JOBJ *jobj = (JOBJ *) gobj->hsd_object;
     int framesLeft = msg->framesLeft--;
@@ -120,7 +160,7 @@ void UpdateNotificationMessage(GOBJ *gobj) {
 /**
  * Finds next available notification message id
  */
-int GetNextNotificationMessageID() {
+static int GetNextNotificationMessageID(void) {
     int i = LastNotificationMessageID + 1;
     if (i < NOTIFICATION_MESSAGE_SET_LENGTH) {
         if (!NotificationMessagesSet[i]) {
@@ -144,7 +184,7 @@ int GetNextNotificationMessageID() {
 /**
  * Checks if a new message can be added
  */
-bool CanAddNewMessage() {
+bool CanAddNewMessage(void) {
     int activeMessages = 0;
     for (int i = 0; i < NOTIFICATION_MESSAGE_SET_LENGTH; i++) {
         if (NotificationMessagesSet[i]) activeMessages++;
