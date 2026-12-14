@@ -1,18 +1,8 @@
 #ifndef MEX_H_TEXT
 #define MEX_H_TEXT
 
-#include "structs.h"
 #include "datatypes.h"
-#include "obj.h"
 #include "gx.h"
-
-/*** Structs ***/
-
-struct SISData
-{
-    u8 *image_data_arr;   // array of I4 image data for characters, stride is (32*32) / 2
-    u8 *kerning_data_arr; // array of kerning data for characters, stride is 0x2, kerning is at 0x0
-};
 
 struct TextCanvas
 {
@@ -79,9 +69,6 @@ struct Text
     int x100;                                 // 0x100
 };
 
-/*** Functions ***/
-
-int Text_CreateCanvas(int sis_id, int no_create_cam_gobj, int gobj_entityclass, int gobj_plink, int gobj_ppriority, int gxlink, int gxpri, int cobj_gxpri); // the optional gobj and cobj_gxlink are used to create a cobj as well. set gobj
 Text *Text_CreateText(int sis_id, int canvasID);
 Text *Text_CreateText2(int sis_id, int canvasID, float pos_x, float pos_y, float pos_z, float limit_x, float limit_y);
 void Text_Destroy(Text *text);
@@ -90,33 +77,8 @@ void Text_SetScale(Text *text, int subtext, float x, float y);
 void Text_SetColor(Text *text, int subtext, GXColor *color);
 void Text_SetPosition(Text *text, int subtext, float x, float y);
 void Text_SetText(Text *text, int subtext, char *string, ...);
-u8 *Text_Alloc(int size);
-void Text_DestroyAlloc(u8 *alloc);
-void Text_DestroyAllAlloc(Text *text);
-int Text_ConvertToMenuText(char *out, char *in);
-void Text_GX(GOBJ *gobj, int pass);
-void Text_LoadSdFile(int index, char *filename, char *symbol);
 void Text_SetSisText(Text *text, int text_index);
-void Text_DestroyAllSisCanvas(int sis_id);
-void Text_DestroyCanvas(TextCanvas *);
-void Text_InitSisHeap(int size);
-void Text_DestroySisHeap();
 
-/*** Variables ***/
-// Text data
-static int *stc_textheap_size = (int *)(R13 + (-0x3d38));
-static TextCanvas **stc_textheap_start = (TextCanvas **)(R13 + (-0x3d34));
-static TextCanvas **stc_textheap_next = (TextCanvas **)(R13 + (-0x3d30));
-static TextCanvas **stc_textheap_first = (TextCanvas **)(R13 + (-0x3d2c));
-
-// Text object
-static Text **stc_text_first = (TextCanvas **)(R13 + (-0x3d28));
-
-// Text canvas
 static TextCanvas **stc_textcanvas_first = (TextCanvas **)(R13 + (-0x3d24));
-
-// Sis Library
-static HSD_Archive **stc_sis_archives = (HSD_Archive **)0x804d1110; // array of sis file archive pointers
-static SISData **stc_sis_data = (SISData **)0x804d1124;                // array of currently loaded sis data, indexed by sis_id
 
 #endif

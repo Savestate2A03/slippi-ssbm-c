@@ -1,3 +1,0 @@
-minor_scene
-major_load
-major_exit
