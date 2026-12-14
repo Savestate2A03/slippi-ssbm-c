@@ -5,10 +5,11 @@
 #include "Text.h"
 #include "../../../Common.h"
 #include "../../../Extras.h"
+#include "../../../Scenes/CSS/Chat/Chat.h"
 
 // Forward-declared local functions
 static void UpdateChatNotifications(void);
-static Text *CreateChatMessageText(NotificationMessage *msg);
+static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId);
 static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg);
 static Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg);
 static Text *CreateChatMessageTextFromEXIDevice(NotificationMessage *msg);
@@ -88,6 +89,8 @@ static void FreeChatMessage(void *ptr) {
 
 static NotificationMessage *CreateChatMessage(int playerIndex, int messageId) {
     NotificationMessage *msg = calloc(sizeof(NotificationMessage));
+    if (!msg) return NULL;
+
     msg->type = SLP_NOT_CHAT;
     msg->state = SLP_NOT_STATE_STARTING;
     msg->framesLeft = CHAT_FRAMES;
@@ -106,9 +109,39 @@ void CreateAndAddChatMessage(SlpCSSDesc *slpCss, ExiSlippi_MatchState_Response *
         return;
 
     NotificationMessage *chatMessage = CreateChatMessage(playerIndex, messageId);
+    if (!chatMessage) return;
+
+    Text *(*createText)(NotificationMessage *);
+    switch (CHAT_MESSAGE_GEN_TYPE) {
+        case CHAT_MESSAGE_GEN_TYPE_SUBTEXT:
+            createText = CreateChatMessageTextFromSubText;
+            break;
+        case CHAT_MESSAGE_GEN_TYPE_EXI:
+            createText = CreateChatMessageTextFromEXIDevice;
+            break;
+        case CHAT_MESSAGE_GEN_TYPE_SYSTEXT:
+        default:
+            // Encode before grabbing notification slot...
+            // Positioning needs the ID
+            chatMessage->textData = BuildChatTextData(msrb, playerIndex, messageId);
+            if (!chatMessage->textData) {
+                DestroyNotificationMessage(chatMessage);
+                return;
+            }
+            createText = CreateChatMessageTextFromLocalSysText;
+            break;
+    }
+
     CreateAndAddNotificationMessage(slpCss, chatMessage);
-    chatMessage->text = CreateChatMessageText(chatMessage);
-    SFX_Play(CHAT_SOUND_NEW_MESSAGE);
+    chatMessage->text = createText(chatMessage);
+    if (chatMessage->text) {
+        SFX_Play(CHAT_SOUND_NEW_MESSAGE);
+    } else {
+        // Already registered, so instead release the slot
+        // and balance the counters on the next update
+        chatMessage->state = SLP_NOT_STATE_CLEANUP;
+        chatMessage->framesLeft = 0;
+    }
 
     if (isLocalMessage) {
         ChatMessagesLocalCount++;
@@ -125,65 +158,49 @@ void CreateAndAddChatMessage(SlpCSSDesc *slpCss, ExiSlippi_MatchState_Response *
 //{SPT_LOGOUT, "<FIT><COLOR, 243, 75, 75>Are<S>You<COLOR, 0, 175, 75><S>Sure?<END>"},
 //{SPT_CHAT_DISABLED, "<LEFT><KERN><COLOR, 0, 178, 2>%s<S><COLOR, 255, 255, 255>has<S>chat<S>disabled<S><END>"},
 
-static SysText *BuildChatTextData(char *playerName, u8 playerIndex, u8 groupId, u8 messageId) {
-    char *message;
-    SysText *color;
-
-    //OSReport("BuildChatTextData 0x%x \n", messageId);
-
-    switch (messageId) {
-        case CHAT_MESSAGE_ID_DISABLED: // DISABLED CHAT MESSAGE
-            return st_build(7,
-                            st_left(), st_kern(), st_color(0, 178, 2),
-                            st_sjis_text(playerName), st_space(),
-                            st_color(255, 255, 255),
-                            st_text("has chat disabled"));
-        default:
-            message = GetChatText(groupId, messageId, playerIndex, false);
-    }
-
-    switch (playerIndex) {
-        case 1:
-            color = st_color(59, 189, 255);
-            break;
-        case 2:
-            color = st_color(255, 203, 4);
-            break;
-        case 3:
-            color = st_color(0, 178, 2);
-            break;
-        default:
-            color = st_color(229, 76, 76);
-            break;
-    }
-
-
-    return st_build(8,
-                    st_left(), st_kern(), color,
-                    st_sjis_text(playerName), st_text(":"), st_space(),
-                    st_color(255, 255, 255),
-                    st_sjis_text(message));
+static SysText *ChatTextColor(enum MSG_COLOR_NAMES index) {
+    const GXColor *color = &MSG_COLORS[index];
+    return st_color(color->r, color->g, color->b);
 }
 
-static Text *CreateChatMessageText(NotificationMessage *msg) {
-    Text *text = NULL;
-    switch (CHAT_MESSAGE_GEN_TYPE) {
-        case CHAT_MESSAGE_GEN_TYPE_SUBTEXT:
-            text = CreateChatMessageTextFromSubText(msg);
-            break;
-        case CHAT_MESSAGE_GEN_TYPE_SYSTEXT:
-            text = CreateChatMessageTextFromLocalSysText(msg);
-            break;
-        case CHAT_MESSAGE_GEN_TYPE_EXI:
-            text = CreateChatMessageTextFromEXIDevice(msg);
-            break;
-        default:
-            text = CreateChatMessageTextFromLocalSysText(msg);
-            break;
+static SysText *BuildChatTextData(const ExiSlippi_MatchState_Response *msrb, int playerIndex, int messageId) {
+    const char *const playerNames[] = {
+        msrb->p1_name,
+        msrb->p2_name,
+        msrb->p3_name,
+        msrb->p4_name
+    };
 
+    if ((unsigned int)playerIndex >= sizeof(playerNames) / sizeof(playerNames[0]))
+        return NULL;
+
+    const char *playerName = playerIndex == msrb->local_player_idx ? msrb->local_name : playerNames[playerIndex];
+#ifdef LOCAL_TESTING
+    if (!playerName[0]) playerName = "Player";
+#endif
+    SysText *name = st_sjis_text_n(playerName, sizeof(msrb->local_name));
+    if (!name) return NULL;
+
+    if (messageId == CHAT_MESSAGE_ID_DISABLED) {
+        return st_build(
+            7, st_left(), st_kern(),
+            ChatTextColor(MSG_COLOR_GREEN),
+            name, st_space(), ChatTextColor(MSG_COLOR_WHITE),
+            st_text("has chat disabled")
+        );
     }
 
-    return text;
+    // Dolphin packs the group and message into the high and low nibbles
+    const char *message = GetChatText(messageId >> 4, messageId & 0xF, playerIndex, false);
+    static const enum MSG_COLOR_NAMES playerColors[] = {
+        MSG_COLOR_RED, MSG_COLOR_BLUE, MSG_COLOR_YELLOW, MSG_COLOR_GREEN,
+    };
+
+    return st_build(
+        8, st_left(), st_kern(), ChatTextColor(playerColors[playerIndex]),
+        name, st_text(":"), st_space(), ChatTextColor(MSG_COLOR_WHITE),
+        st_sjis_text_n(message, sizeof(playerSettingsResp->settings[0].chatMessages[0]))
+    );
 }
 
 static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
@@ -207,7 +224,7 @@ static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
     char *playerName = isLocalMessage ? msrb->local_name : msrb->p1_name + (msg->playerIndex * 31);
 
     char *name = strcat(playerName, ": ");
-    char *message = GetChatText(groupId, messageId, msg->playerIndex, false);
+    const char *message = GetChatText(groupId, messageId, msg->playerIndex, false);
     float xPos = isWidescreen() ? -446.0f : -296.0f;
     float yPos = -252.0f + ((msg->id) * 32.0f);
     int colorIndex = msrb->local_player_idx + 1;
@@ -219,45 +236,25 @@ static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
 }
 
 static Text *CreateChatMessageTextFromLocalSysText(NotificationMessage *msg) {
-    ExiSlippi_MatchState_Response *msrb = MSRB();
-    bool isLocalMessage = msg->playerIndex == msrb->local_player_idx;
-
-    // Dolphin returns the group and message id joined together so we need to split them
-    int groupId = msg->messageId >> 4;
-    int messageId = (groupId << 4) ^ msg->messageId;
-
-    // Special Chat Message Ids need to be kept intact so restore it if it is and let
-    // BuildChatTextData return proper sys text buffer
-    if (IsSpecialChatMessageId(msg->messageId))
-        messageId = msg->messageId;
-
-    char *playerName = isLocalMessage ? msrb->local_name : msrb->p1_name + (msg->playerIndex * 31);
-#ifdef LOCAL_TESTING
-    if(!playerName || strlen(playerName) == 0) {
-        playerName = "Player";
-    }
-#endif
-
-    SysText *textData = BuildChatTextData(playerName, msg->playerIndex, groupId, messageId);
-    msg->textData = textData;
-
     float x = isWidescreen() ? -44.5f : -29.5f;
     float y = -23.25f + (msg->id * 3.2f);
 
-    // Hack the text alloc info to use a different gx
-    stc_textcanvas_first->gx_link = 3;
-    stc_textcanvas_first->gx_pri = 129;
-
+    TextCanvas *canvas = stc_textcanvas_first;
+    if (!canvas) return NULL;
+    const u8 gxLink = canvas->gx_link;
+    const u8 gxPri = canvas->gx_pri;
+    canvas->gx_link = 3;
+    canvas->gx_pri = 129;
     Text *text = Text_CreateText2(0, 0, x, y, 5.0f, 20.0f, 20.0f);
+    canvas->gx_link = gxLink;
+    canvas->gx_pri = gxPri;
+    if (!text) return NULL;
+
     text->hidden = true; // hide by default
     text->scale.X = 0.04f;
     text->scale.Y = 0.04f;
     Text_SetSisText(text, 0);
-    text->text_start = (u8*)textData->chars;
-
-    // Restore original gx
-    stc_textcanvas_first->gx_link = 1;
-    stc_textcanvas_first->gx_pri = 0x80;
+    text->text_start = msg->textData->chars;
 
     return text;
 }

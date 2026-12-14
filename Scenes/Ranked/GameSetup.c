@@ -39,7 +39,7 @@ static u8 UpdateTimer(void);  // Returns bool indicating if time is elapsed
 static void IncrementSelectorIndex(void);
 static void DecrementSelectorIndex(void);
 static void ResetSelectorIndex(void);
-static void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection);
+static void OnCharSelectionComplete(CharPickerDialog *cpd, bool is_selection);
 static u8 GetNextColor(u8 charId, u8 colorId, int incr);
 static u8 GetVanilaMaxColors(u8 charId);
 static u8 IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx);
@@ -1488,7 +1488,7 @@ static void ResetSelectorIndex(void) {
   ModifySelectorIndex(1);
 }
 
-static void OnCharSelectionComplete(CharPickerDialog *cpd, u8 is_selection) {
+static void OnCharSelectionComplete(CharPickerDialog *cpd, bool is_selection) {
   GameSetup_Step *step = &data->steps[data->state.step_idx];
 
   // Copy selections from dialog to selector

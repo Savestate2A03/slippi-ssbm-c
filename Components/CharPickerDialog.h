@@ -29,7 +29,18 @@ typedef struct CharPickerDialog {
   u8 (*get_next_color)(u8, u8, int);
 } CharPickerDialog;
 
-CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, void *on_close, void *get_next_color);
+typedef void (*CharPickerCloseCallback)(
+    struct CharPickerDialog *dialog,
+    bool is_selection
+);
+
+typedef u8 (*CharPickerColorCallback)(
+    u8 charId,
+    u8 colorId,
+    int increment
+);
+
+CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallback on_close, CharPickerColorCallback get_next_color);
 void CharPickerDialog_Free(CharPickerDialog *cpd);
 
 void CharPickerDialog_SetPos(CharPickerDialog *cpd, Vec3 pos);

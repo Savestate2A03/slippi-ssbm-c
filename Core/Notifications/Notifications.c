@@ -35,15 +35,12 @@ void DestroyNotificationMessage(NotificationMessage* message) {
     }
 
     message->jobjSet = NULL;
-
-    if(message->textData) {
-        st_destroy(message->textData);
-    }
-
+    
     if(message->text) {
         Text_Destroy(message->text);
     }
 
+    st_destroy(message->textData);
     HSD_Free(message);
 }
 

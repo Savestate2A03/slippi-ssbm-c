@@ -30,12 +30,18 @@ static int GetGroupIndex(int groupId) {
     return groupIndex;
 }
 
-static char *GetHeaderText(int groupId) {
+static const char *GetHeaderText(int groupId) {
+    static const char *const HEADER_STRINGS[] = {
+        "Page: Up",
+        "Page: Left",
+        "Page: Right",
+        "Page: Down",
+    };
     int groupIndex = GetGroupIndex(groupId);
     return HEADER_STRINGS[groupIndex];
 }
 
-char *GetChatText(int groupId, int messageId, int playerIdx, bool useMessageIndex) {
+const char *GetChatText(int groupId, int messageId, int playerIdx, bool useMessageIndex) {
 	// OSReport("GetChatText groupId: %i, msgId: %i \n", groupId, messageId);
 
     int groupIndex = GetGroupIndex(groupId);
@@ -96,7 +102,7 @@ Text *CreateChatWindowText(GOBJ *gobj, int groupId) {
     for (int i = CHAT_STR_UP; i <= CHAT_STR_DOWN; i++) {
         float margin = 25.0f * (i + 1); // starts with 2 lines from header
         float yPos = 79.0f + margin;
-        char *label = GetChatText(groupId, i, msrb->local_player_idx, true);
+        const char *label = GetChatText(groupId, i, msrb->local_player_idx, true);
 
         CreateSubtext(text, &MSG_COLORS[MSG_COLOR_WHITE], false, NULL, label, 0.45f, labelX + offset, yPos, 0.0f);
     }

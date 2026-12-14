@@ -134,7 +134,7 @@ static void _InputsThink(GOBJ *gobj) {
   }
 }
 
-CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, void *on_close, void *get_next_color) {
+CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallback on_close, CharPickerColorCallback get_next_color) {
   CharPickerDialog *cpd = calloc(sizeof(CharPickerDialog));
 
   // Init char picker dialog jobj

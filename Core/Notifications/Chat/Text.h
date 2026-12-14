@@ -21,7 +21,7 @@ enum MSG_COLOR_NAMES {
     MSG_COLOR_CHAT_WINDOW_IDLE,
 };
 
-static GXColor MSG_COLORS[] = {
+static const GXColor MSG_COLORS[] = {
     {255, 255, 255, 255},
     {229, 76,  76,  255},
     {59,  189, 255, 255},
@@ -31,14 +31,7 @@ static GXColor MSG_COLORS[] = {
     {201, 195, 135, 255},
 };
 
-static char* HEADER_STRINGS[] = {
-    "Page: Up",
-    "Page: Left",
-    "Page: Right",
-    "Page: Down",
-};
-
-char *GetChatText(int groupId, int messageId, int playerIdx, bool useMessageIndex);
+const char *GetChatText(int groupId, int messageId, int playerIdx, bool useMessageIndex);
 Text *CreateChatWindowText(GOBJ *gobj, int groupId);
 
 #endif // SLIPPI_CSS_CHAT_TEXT_H

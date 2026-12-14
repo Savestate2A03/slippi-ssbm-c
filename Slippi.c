@@ -1,6 +1,6 @@
 #include "Slippi.h"
 
-extern const SlippiCSSDataTableRef* Slippi_CSSDataRef;
+extern const SlippiCSSDataTableRef Slippi_CSSDataRef;
 
 // Both symbols resolve to FG_CreateSubtext. Mode 2 returns a new text object.
 Text* _internal_createSlippiPremadeText(int textId, int useSlippiId, int textType, int gx_link, float x, float y, float z, float scale);
@@ -22,7 +22,7 @@ int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const G
  * Gets Slippi CSS Data Table
  * */
 SlippiCSSDataTable* GetSlpCSSDT(void) {
-  return Slippi_CSSDataRef->dt;
+    return Slippi_CSSDataRef.dt;
 }
 
 /**
