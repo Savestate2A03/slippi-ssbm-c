@@ -180,6 +180,8 @@ typedef struct CSSPlayerData {
 } CSSPlayerData;
 
 extern CSSIcon stc_css_icon_data;
+extern u8 stc_css_selected_char;  // low byte of the first preloaded char ID
+extern CSSPlayerData *stc_css_cursors[4];
 
 void InitSheikSelector(void);
 void UpdateSheikSelector(void);

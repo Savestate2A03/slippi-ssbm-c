@@ -64,6 +64,9 @@ struct HSD_Pads
     HSD_Pad pad[4];
 };
 
+extern HSD_Pads HSD_PadMasterStatus;
+extern HSD_Pads HSD_PadGameStatus;
+
 HSD_Archive *Archive_LoadFile(char *filename);
 void *Archive_GetPublicAddress(HSD_Archive *archive, char *symbol);
 int HSD_Randi(int max);

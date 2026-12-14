@@ -524,6 +524,9 @@
 80262f44:CSS_StartThink
 802633b0:CSS_TagThink
 8026407c:GXLink_Fog
+8026688c:CSS_Load
+802669f4:CSS_Think
+80266d70:CSS_Exit
 80266f3c:Item_CheckIfEnabled
 8026862c:Item_CreateItem
 80268b18:Item_CreateItem1
@@ -863,10 +866,13 @@
 803d709c:MEX_LoadRelArchive
 803f0a48:stc_css_data
 803f0cc8:stc_css_icon_data
+8043208f:stc_css_selected_char
 80479d30:stc_css_scene_info
 804a0bc0:stc_css_cursors
 804a0bd0:stc_css_pucks
+804c1fac:HSD_PadMasterStatus
 804c20bc:stc_css_pad
+804c21cc:HSD_PadGameStatus
 804d50c8:stc_css_unkarr
 804d6598:stc_menu_singeplyport
 804d6640:stc_slippi_online_mode

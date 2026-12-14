@@ -5,18 +5,13 @@
 
 static HSD_Pad *PadGet(int playerIndex, int padType)
 {
-    HSD_Pads *pads = 0;
-
-    // get the correct pad
-    if (padType == PADGET_MASTER)
-        pads = (HSD_Pads *)0x804c1fac;
-    else if (padType == PADGET_ENGINE)
-        pads = (HSD_Pads *)0x804c21cc;
-
-    if (pads == 0)
-        return 0;
-
-    return (&pads->pad[playerIndex]);
+    switch(padType) {
+        case PADGET_MASTER:
+            return &HSD_PadMasterStatus.pad[playerIndex];
+        case PADGET_ENGINE:
+            return &HSD_PadGameStatus.pad[playerIndex];
+    }
+    return 0;
 }
 
 #endif

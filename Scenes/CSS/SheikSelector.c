@@ -24,13 +24,11 @@ static void SetSelectedChar(u8 ckind) {
 }
 
 static u8 GetSelectedChar(void) {
-  u8 selectedChar = ACCESS_U8(0x8043208f);
-  return selectedChar;
+  return stc_css_selected_char;
 }
 
 static Vec2 GetCursorPos(void) {
-  CSSPlayerData *cssPlayerData = ACCESS_PTR(0x804A0BC0);
-  return cssPlayerData->position;
+  return stc_css_cursors[0]->position;
 }
 
 void InitSheikSelector(void) {

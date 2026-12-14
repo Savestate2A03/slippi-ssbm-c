@@ -139,9 +139,7 @@ void InitRankInfo(void) {
   rankInfoResp = calloc(sizeof(*rankInfoResp));
   if (!rankInfoResp) return;
 
-  // Load byte from address 0x80479D34. Stores previous minor scene index.
-  const u8 previousMinor = *(u8*)0x80479D34;
-  const bool isMenuTransition = previousMinor == 0;
+  const bool isMenuTransition = stc_css_scene_info.minor_prev == 0;
 
   // Get rank info before fetching, this is the previous game's state
   GetRankInfo(rankInfoResp);

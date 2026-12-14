@@ -14,29 +14,21 @@
 
 // MexTK resolves these by name from mnFunction.txt
 void minor_think(void);
-void minor_load(void);
-void minor_exit(void);
+void minor_load(void *data);
+void minor_exit(void *data);
 
-//Runs every frame during CSS
 void minor_think(void) {
-    void (*CSS_think)() = (void *) 0x802669F4;
-    CSS_think();
+    CSS_Think();
     UpdateOnlineCSS();
 }
 
-//Runs when CSS is loaded
-void minor_load(void) {
-    void (*CSS_load)() = (void *) 0x8026688C;
-    CSS_load();
+void minor_load(void *data) {
+    CSS_Load(data);
     InitOnlineCSS();
-    // OSReport("CSS_load\n");
 }
 
-//Runs when leaving CSS
-void minor_exit(void) {
-    void (*CSS_exit)() = (void *) 0x80266D70;
-    CSS_exit();
-    // OSReport("CSS_exit\n");
+void minor_exit(void *data) {
+    CSS_Exit(data);
 }
 
 #endif // SLIPPI_CSS_SETUP_C

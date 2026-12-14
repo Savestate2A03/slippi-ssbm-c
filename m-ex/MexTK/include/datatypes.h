@@ -20,9 +20,6 @@ typedef float Mtx[3][4];
 #define true 1
 #define false 0
 
-#define ACCESS_U8(addr) *(u8 *)(addr)
-#define ACCESS_PTR(addr) *(void **)(addr)
-
 struct Vec2
 {
     float X;
