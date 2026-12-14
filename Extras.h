@@ -1,14 +1,14 @@
-#ifndef SLIPPI_UNIMPLEMENTED_H
-#define SLIPPI_UNIMPLEMENTED_H
+#ifndef SLIPPI_UNIMPLEMENTED_EXTRAS_H
+#define SLIPPI_UNIMPLEMENTED_EXTRAS_H
 
 #include <mex.h>
 
-// !!! WIP !!!
+// These are functions that are not implemented in Super Smash
+// Brothers Melee proper, but are used in the code. By adding
+// these implementations here, it fully removes any dependency
+// on compiled devkitPro system library objects.
 
-// functions that are not implemented in melee but are used in the
-// code (removing devkitpro library functions ideally)
-
-char *strcat(char *dest, const char *src) {
+char* strcat(char *dest, const char *src) {
     char *ptr = dest;
     while (*ptr != '\0') { ptr++; }
     while ((*ptr++ = *src++) != '\0') { ; }
@@ -25,4 +25,4 @@ float copysignf(float x, float y) {
     return result;
 }
 
-#endif // SLIPPI_UNIMPLEMENTED_H
+#endif // SLIPPI_UNIMPLEMENTED_EXTRAS_H
