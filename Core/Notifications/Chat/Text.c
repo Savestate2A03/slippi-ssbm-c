@@ -6,6 +6,16 @@
 #include "../../../Scenes/CSS/Chat/Chat.h"
 #include "../../../Common.h"
 
+const GXColor MSG_COLORS[] = {
+    {255, 255, 255, 255},
+    {229, 76,  76,  255},
+    {59,  189, 255, 255},
+    {255, 203, 4,   255},
+    {0,   178, 2,   255},
+    {255, 234, 47,  255},
+    {201, 195, 135, 255},
+};
+
 static int GetGroupIndex(int groupId) {
     int groupIndex = 0;
 
@@ -92,9 +102,8 @@ Text *CreateChatWindowText(GOBJ *gobj, int groupId) {
 
     float offset = 0; // should change if widescreen
 
-    char title[30];
-    sprintf(title, "%s", GetHeaderText(groupId));
     // Create Header
+    const char *title = GetHeaderText(groupId);
     int titleColor = isConnected() ? MSG_COLOR_CHAT_WINDOW : MSG_COLOR_CHAT_WINDOW_IDLE;
     CreateSubtext(text, &MSG_COLORS[titleColor], false, NULL, title, 0.45f, x + offset, 79.0f, 0.0f);
 

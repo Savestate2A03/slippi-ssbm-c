@@ -40,7 +40,7 @@ static const int RATING_CHANGE_LEN = 140;
 static const int RANK_CHANGE_LEN = 10;
 static const int RATING_NOTIFICATION_LEN = 200;
 
-static const char* RANK_STRINGS[] = {
+static const char* const RANK_STRINGS[] = {
     "PENDING",
     "BRONZE 1",
     "BRONZE 2",
@@ -64,10 +64,8 @@ static const char* RANK_STRINGS[] = {
 };
 _Static_assert(sizeof(RANK_STRINGS) / sizeof(RANK_STRINGS[0]) == RANK_COUNT, "Missing rank label");
 
-// note: the strings themselves are mutable despite the pointer
-//       array itself being immutable. this is due to the same
-//       reason as to why QUESTION_MARKS isn't static const (see below)
-static char* const WAITING_DOTS[] = { ".", "..", "..." }; 
+static const char* const WAITING_DOTS[] = {".", "..", "..."};
+static const char QUESTION_MARKS[] = "\x81\x48\x81\x48\x81\x48\x81\x48";  // "????"
 
 /* static variables */
 static ExiSlippi_GetRank_Response* rankInfoResp;
@@ -82,13 +80,8 @@ static uint ratingChangeLen;  // Rating change sequence length
 static uint loaderCount;
 static uint loadTimer;
 
-// this would normally be static const but Text_SetText's function signature for
-// some reason doesn't have a const qualifier for the string that's passed in
-static char QUESTION_MARKS[] = "\x81\x48\x81\x48\x81\x48\x81\x48";  // "????"
-
-static char TEXT_BUFFERS[2][24] = {0}; // reusable text buffers for strings
-#define BUFFER     (TEXT_BUFFERS[0])
-#define BUFFER_ALT (TEXT_BUFFERS[1])
+// A two-byte sign, up to 39 integer digits for a float, ".0" and the terminator.
+static char ratingBuffer[44];
 
 /**
  * GXColor color array
@@ -96,7 +89,7 @@ static char TEXT_BUFFERS[2][24] = {0}; // reusable text buffers for strings
  * Use the enum definitions provided by GXColors
  * (see: RankInfo.h) to access these by name.
  */
-static GXColor COLORS[GXCOLOR_MAX] = {
+static const GXColor COLORS[GXCOLOR_MAX] = {
     {0xff, 0xff, 0xff, 0xff},  // 0: GXCOLOR_WHITE
     {0x8e, 0x91, 0x96, 0xff},  // 1: GXCOLOR_GRAY
     {0xff, 0x00, 0x00, 0xff},  // 2: GXCOLOR_RED
@@ -215,7 +208,7 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
   bool isFetching = status == RankInfo_FetchStatus_FETCHING;
   if (isFetching && rank == RANK_UNRANKED) {
     // Gray out rating text if elo is pending
-    Text_SetText(rankText, rankSubtexts.rating, QUESTION_MARKS);  // Show question mark if match data is unreported
+    Text_SetText(rankText, rankSubtexts.rating, "%s", QUESTION_MARKS);
     Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_GRAY]);
 
     // Indicate the string is longer because the question marks are wide
@@ -228,16 +221,16 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
   // Check if the user has completed their placement matches
   if (isPlaced) {
     // Show rating if placed
-    sprintf(BUFFER, "%0.1f", rating);
+    sprintf(ratingBuffer, "%0.1f", rating);
   } else {
     // Show remaining number of sets if not placed
-    sprintf(BUFFER, "%d SETS REQUIRED", 5 - matches_played);
+    sprintf(ratingBuffer, "%d SETS REQUIRED", 5 - matches_played);
   }
 
-  Text_SetText(rankText, rankSubtexts.rating, BUFFER);
+  Text_SetText(rankText, rankSubtexts.rating, "%s", ratingBuffer);
   Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_LIGHT_GRAY]);
 
-  lastRatingTextLen = strlen(BUFFER);
+  lastRatingTextLen = strlen(ratingBuffer);
 }
 
 static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
@@ -343,13 +336,10 @@ void UpdateRankInfo(void) {
       // Clear loader
       Text_SetText(rankText, rankSubtexts.loader, "");
 
-      sprintf(BUFFER, "Error");
-      sprintf(BUFFER_ALT, "Failed to get rank");
-
-      Text_SetText(rankText, rankSubtexts.rank, BUFFER);
+      Text_SetText(rankText, rankSubtexts.rank, "%s", "Error");
       Text_SetColor(rankText, rankSubtexts.rank, &COLORS[GXCOLOR_WHITE]);
 
-      Text_SetText(rankText, rankSubtexts.rating, BUFFER_ALT);
+      Text_SetText(rankText, rankSubtexts.rating, "%s", "Failed to get rank");
       Text_SetColor(rankText, rankSubtexts.rating, &COLORS[GXCOLOR_RED]);
     }
 
@@ -371,7 +361,7 @@ void UpdateRankInfo(void) {
 
     // Update unreported loader
     if (loadTimer % 15 == 0) {
-      Text_SetText(rankText, rankSubtexts.loader, WAITING_DOTS[loaderCount]);
+      Text_SetText(rankText, rankSubtexts.loader, "%s", WAITING_DOTS[loaderCount]);
       loaderCount++;
       loaderCount = loaderCount % 3;
     }
@@ -428,8 +418,8 @@ static void UpdateRatingChange(RankTransition ranks) {
         rankInfoResp->ratingOrdinal,
         rankInfoResp->ratingChange);
 
-    sprintf(BUFFER, "%0.1f", displayRating);
-    Text_SetText(rankText, rankSubtexts.rating, BUFFER);
+    sprintf(ratingBuffer, "%0.1f", displayRating);
+    Text_SetText(rankText, rankSubtexts.rating, "%s", ratingBuffer);
 
     u8 tickVolume = 0;
     if (rankInfoResp->ratingChange > 0) {
@@ -443,8 +433,8 @@ static void UpdateRatingChange(RankTransition ranks) {
     SFX_PlayRaw(GetRatingChangeSFX(rankInfoResp->ratingChange), tickVolume, 64, 0, 0);
   } else if (ratingUpdateTimer == ratingChangeLen) {
     // Set rating text to exact amount to prevent interp inaccuracies
-    sprintf(BUFFER, "%0.1f", rankInfoResp->ratingOrdinal);
-    Text_SetText(rankText, rankSubtexts.rating, BUFFER);
+    sprintf(ratingBuffer, "%0.1f", rankInfoResp->ratingOrdinal);
+    Text_SetText(rankText, rankSubtexts.rating, "%s", ratingBuffer);
   }
 
   if (ratingUpdateTimer == ratingChangeLen + RANK_CHANGE_LEN) {
@@ -456,10 +446,10 @@ static void UpdateRatingChange(RankTransition ranks) {
     if (ratingUpdateTimer == ratingChangeLen + (int)(RANK_CHANGE_LEN / 2) + 1) {
       // Handle rank-up SFX and show rating change notification
       if (rankInfoResp->ratingChange != 0) {
-        sprintf(BUFFER, "%s%0.1f", (rankInfoResp->ratingChange > 0 ? "\x81\x7B" : "\x81\x7C"), fabs(rankInfoResp->ratingChange));
+        sprintf(ratingBuffer, "%s%0.1f", (rankInfoResp->ratingChange > 0 ? "\x81\x7B" : "\x81\x7C"), fabs(rankInfoResp->ratingChange));
 
         // Create subtext for rating change
-        rankSubtexts.ratingChange = Text_AddSubtext(rankText, -225, 1260, BUFFER);
+        rankSubtexts.ratingChange = Text_AddSubtext(rankText, -225, 1260, "%s", ratingBuffer);
         Text_SetScale(rankText, rankSubtexts.ratingChange, 3.0, 3.0);
 
         // Determine text color

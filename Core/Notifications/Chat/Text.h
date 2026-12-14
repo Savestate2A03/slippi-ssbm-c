@@ -21,15 +21,7 @@ enum MSG_COLOR_NAMES {
     MSG_COLOR_CHAT_WINDOW_IDLE,
 };
 
-static const GXColor MSG_COLORS[] = {
-    {255, 255, 255, 255},
-    {229, 76,  76,  255},
-    {59,  189, 255, 255},
-    {255, 203, 4,   255},
-    {0,   178, 2,   255},
-    {255, 234, 47,  255},
-    {201, 195, 135, 255},
-};
+extern const GXColor MSG_COLORS[];
 
 const char *GetChatText(int groupId, int messageId, int playerIdx, bool useMessageIndex);
 Text *CreateChatWindowText(GOBJ *gobj, int groupId);

@@ -518,7 +518,7 @@ static void InitHeader(void) {
   }
 }
 
-static void InitSelectorJobjs(CSIcon_Material *iconMats, CSBoxSelector **selectors, int count) {
+static void InitSelectorJobjs(const CSIcon_Material *iconMats, CSBoxSelector **selectors, int count) {
   float gap = 8;
   float yPos = 5;
   float xPos = 0;
@@ -547,7 +547,7 @@ static void InitAllSelectorJobjs(void) {
   ExiSlippi_MatchState_Response *match_state = data->match_state;
 
   if (data->process_type == GameSetup_Process_Type_STAGE_STRIKING) {
-    CSIcon_Material stageStrikeMats[] = {
+    static const CSIcon_Material stageStrikeMats[] = {
         CSIcon_Material_Fountain,
         CSIcon_Material_Dreamland,
         CSIcon_Material_Yoshis,
@@ -558,7 +558,7 @@ static void InitAllSelectorJobjs(void) {
   }
 
   if (data->process_type == GameSetup_Process_Type_COUNTERPICKING) {
-    CSIcon_Material stageCpMats[] = {
+    static const CSIcon_Material stageCpMats[] = {
         CSIcon_Material_Fountain,
         CSIcon_Material_Dreamland,
         CSIcon_Material_Yoshis,
@@ -569,13 +569,13 @@ static void InitAllSelectorJobjs(void) {
     InitSelectorJobjs(stageCpMats, data->stage_cp_selectors, CP_STAGE_SELECTOR_COUNT);
   }
 
-  CSIcon_Material unknownCharMats[] = {CSIcon_Material_Question};
+  static const CSIcon_Material unknownCharMats[] = {CSIcon_Material_Question};
   InitSelectorJobjs(unknownCharMats, data->char_wait_selectors, 1);
 
   u8 charId = match_state->game_info_block[0x60 + match_state->local_player_idx * 0x24];
   u8 colorId = match_state->game_info_block[0x63 + match_state->local_player_idx * 0x24];
   colorId = GetVanilaMaxColors(charId) <= colorId ? 0 : colorId;
-  CSIcon_Material playerCharMats[] = {CSIcon_ConvertCharToMat(charId)};
+  const CSIcon_Material playerCharMats[] = {CSIcon_ConvertCharToMat(charId)};
   InitSelectorJobjs(playerCharMats, data->char_selectors, 1);
   CSIcon_SetStockIconVisibility(data->char_selectors[0]->icon, true);
   StockIcon_SetIcon(data->char_selectors[0]->icon->stock_icon, charId, colorId);
