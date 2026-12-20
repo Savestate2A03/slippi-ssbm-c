@@ -38,7 +38,7 @@ You can adjust the contents of these files if you'd like after moving them in to
 
 ### Build Script
 
-From within Visual Studio Code, pressing Press `Ctrl + Shift + B` will initate a build.
+From within Visual Studio Code, pressing `Ctrl + Shift + B` will initate a build.
 
 This runs `./build-gcc.sh` in devkitPro's MSYS2 bundled bash which gives it access to the `powerpc-eabi` toolchain.
 A panel will pop up when doing so that reveals the build script status and any problems the compiler may have run into.
