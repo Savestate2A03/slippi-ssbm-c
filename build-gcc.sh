@@ -23,6 +23,9 @@ ANSI[PINK]='\e[0;38;2;230;162;232m'
 
 echo # blank line
 
+# Arguments:
+#   $1  text to colorize
+#   $2  color from ANSI table
 COLORIZE() {
     printf '%b' "${ANSI[$2]}$1${ANSI[RESET]}"
 }

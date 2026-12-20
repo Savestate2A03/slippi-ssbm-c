@@ -4,7 +4,7 @@ BasedOnStyle: Google # or another base style that provides a good starting point
 # overrides
 ColumnLimit: 120 # decent line length
 SpacesBeforeTrailingComments: 1 # changed from Google’s 2
-AllowShortEnumsOnASimgleLine: false
+AllowShortEnumsOnASingleLine: false
 AlignConsecutiveAssignments: true # align enum value assignments
 EnumTrailingComma: Remove # no trailing commas
 InsertTrailingCommas: None # no trailing commas
