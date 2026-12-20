@@ -1,0 +1,10 @@
+{
+  "[c]": {
+    "editor.rulers": [
+      {
+        "column": 124,
+        "color": "#ff0000aa"
+      }
+    ]
+  }
+}

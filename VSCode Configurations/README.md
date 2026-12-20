@@ -2,11 +2,12 @@
 
 ## Overview
 
-I have included my two VSCode configuration files to both help intellisense and to add a build task for building:
-- `c_cpp_properties.json`
-- `tasks.json`
+I have included my three VSCode configuration files:
+- `c_cpp_properties.json`: Intellisense settings
+- `tasks.json`: Build task
+- `settings.json`: Draw vertical line at column 120
 
-Copy the files to your `.vscode` folder and adjust as necessary.
+Copy the files to your `.vscode` folder in this repo and adjust as necessary.
 
 ## Building
 

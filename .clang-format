@@ -2,12 +2,17 @@
 BasedOnStyle: Google # or another base style that provides a good starting point
 
 # overrides
-ColumnLimit: 120 # decent line length
+ColumnLimit: 124 # decent line length
 SpacesBeforeTrailingComments: 1 # changed from Google’s 2
 AllowShortEnumsOnASingleLine: false
 AlignConsecutiveAssignments: true # align enum value assignments
 EnumTrailingComma: Remove # no trailing commas
 InsertTrailingCommas: None # no trailing commas
+AllowShortFunctionsOnASingleLine: None # no single-line functions
+BreakBeforeCloseBracketBracedList: true # multi-line bracket lists have closing brace on its own line
+NumericLiteralCase:
+  HexDigit: Lower # lowercase hex digits (0xabcd instead of 0xABCD)
+  Prefix: Lower # lowercase hex prefix (0x instead of 0X)
 
 # these options are likely already what Google’s base style uses
 # but explicitly stating them here is to express intent
