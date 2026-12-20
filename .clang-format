@@ -1,3 +1,18 @@
-BasedOnStyle: Google  # or another base style that provides a good starting point
-BreakBeforeBraces: Attach # To keep braces on the same line
-ColumnLimit: 0        # To disable line length enforcement
+---
+BasedOnStyle: Google # or another base style that provides a good starting point
+
+# overrides
+ColumnLimit: 120 # decent line length
+SpacesBeforeTrailingComments: 1 # changed from Google’s 2
+AllowShortEnumsOnASimgleLine: false
+AlignConsecutiveAssignments: true # align enum value assignments
+EnumTrailingComma: Remove # no trailing commas
+InsertTrailingCommas: None # no trailing commas
+
+# these options are likely already what Google’s base style uses
+# but explicitly stating them here is to express intent
+IndentWidth: 2
+UseTab: Never
+BreakBeforeBraces: Attach # to keep braces on the same line
+PointerAlignment: Left # int* ptr
+---
