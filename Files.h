@@ -3,13 +3,11 @@
 
 #include <mex.h>
 
-// How to style code: https://stackoverflow.com/a/50489812/1249024
-
 typedef struct GUI_GameSetup {
-  JOBJSet **jobjs;
-  COBJDesc **cobjs;
-  LightGroup **lights;
-  HSD_FogDesc **fog;
+  JOBJSet** jobjs;
+  COBJDesc** cobjs;
+  LightGroup** lights;
+  HSD_FogDesc** fog;
 } GUI_GameSetup;
 
 typedef enum GUI_GameSetup_JOBJ {
@@ -25,7 +23,7 @@ typedef enum GUI_GameSetup_JOBJ {
   GUI_GameSetup_JOBJ_CharDialog,
   GUI_GameSetup_JOBJ_StockIcon,
   GUI_GameSetup_JOBJ_TurnIndicator,
-  GUI_GameSetup_JOBJ_GameResult,
+  GUI_GameSetup_JOBJ_GameResult
 } GUI_GameSetup_JOBJ;
 
 #endif

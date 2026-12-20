@@ -1,25 +1,26 @@
 #include "CharPickerDialog.h"
 
+#include <mex.h>
+
 #include "../Files.h"
 #include "../Game/Sounds.h"
 #include "../R13.h"
-#include <mex.h>
 #include "CharStageIcon.h"
 
 #define CPD_COLUMNS 7
 #define CPD_LAST_ROW_START (CPD_LAST_INDEX - CPD_LAST_INDEX % CPD_COLUMNS)
 
-static void SelectRandomChar(CharPickerDialog *cpd) {
+static void SelectRandomChar(CharPickerDialog* cpd) {
   cpd->state.char_selection_idx = HSD_Randi(CPD_RANDOM_INDEX);
 }
 
-static void _SetPos(CharPickerDialog *cpd, Vec3 pos) {
+static void _SetPos(CharPickerDialog* cpd, Vec3 pos) {
   cpd->root_jobj->trans = pos;
   JOBJ_SetMtxDirtySub(cpd->root_jobj);
 }
 
-static void _InputsThink(GOBJ *gobj) {
-  CharPickerDialog *cpd = gobj->userdata;
+static void _InputsThink(GOBJ* gobj) {
+  CharPickerDialog* cpd = gobj->userdata;
   if (!cpd->state.is_open) {
     return;
   }
@@ -32,11 +33,11 @@ static void _InputsThink(GOBJ *gobj) {
     return;
   }
 
-  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
-  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
+  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport); // long delay between initial triggers, then frequent
+  u64 downInputs   = Pad_GetDown(stc_menu_singeplyport);
 
   if (downInputs & HSD_BUTTON_A) {
-    SFX_PlayCommon(CommonSound_ACCEPT);  // Play "accept" sound
+    SFX_PlayCommon(CommonSound_ACCEPT); // Play "accept" sound
     if (cpd->state.char_selection_idx == CPD_RANDOM_INDEX) {
       // Select random char and reset color
       SelectRandomChar(cpd);
@@ -46,7 +47,7 @@ static void _InputsThink(GOBJ *gobj) {
     cpd->on_close(cpd, true);
     return;
   } else if (downInputs & HSD_BUTTON_B) {
-    SFX_PlayCommon(CommonSound_BACK);  // Play "back" sound
+    SFX_PlayCommon(CommonSound_BACK); // Play "back" sound
     CharPickerDialog_CloseDialog(cpd);
     cpd->on_close(cpd, false);
     return;
@@ -55,11 +56,11 @@ static void _InputsThink(GOBJ *gobj) {
   if (downInputs & HSD_BUTTON_X) {
     // Increment color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, cpd->state.char_color_idx, 1);
-    SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+    SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
   } else if (downInputs & HSD_BUTTON_Y) {
     // Decrement color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, cpd->state.char_color_idx, -1);
-    SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+    SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
   }
 
   if (scrollInputs & (HSD_BUTTON_RIGHT | HSD_BUTTON_DPAD_RIGHT)) {
@@ -74,7 +75,7 @@ static void _InputsThink(GOBJ *gobj) {
 
     // Reset color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, 0, 0);
-    SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+    SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
   } else if (scrollInputs & (HSD_BUTTON_LEFT | HSD_BUTTON_DPAD_LEFT)) {
     // Handle a left input
     if (cpd->state.char_selection_idx == CPD_LAST_ROW_START) {
@@ -87,19 +88,19 @@ static void _InputsThink(GOBJ *gobj) {
 
     // Reset color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, 0, 0);
-    SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+    SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
   } else if (scrollInputs & (HSD_BUTTON_DOWN | HSD_BUTTON_DPAD_DOWN)) {
     // Handle a down input
-    const int next = cpd->state.char_selection_idx + CPD_COLUMNS;
+    const int next                = cpd->state.char_selection_idx + CPD_COLUMNS;
     cpd->state.char_selection_idx = next > CPD_LAST_INDEX ? next % CPD_COLUMNS : next;
 
     // Reset color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, 0, 0);
-    SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+    SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
   } else if (scrollInputs & (HSD_BUTTON_UP | HSD_BUTTON_DPAD_UP)) {
     if (cpd->state.char_selection_idx < CPD_COLUMNS) {
       // The last row ends at Random. Wrap to the last occupied slot in this column.
-      const int bottom = CPD_LAST_ROW_START + cpd->state.char_selection_idx;
+      const int bottom              = CPD_LAST_ROW_START + cpd->state.char_selection_idx;
       cpd->state.char_selection_idx = bottom > CPD_LAST_INDEX ? bottom - CPD_COLUMNS : bottom;
     } else {
       cpd->state.char_selection_idx -= CPD_COLUMNS;
@@ -107,15 +108,15 @@ static void _InputsThink(GOBJ *gobj) {
 
     // Reset color
     cpd->state.char_color_idx = cpd->get_next_color(cpd->state.char_selection_idx, 0, 0);
-    SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+    SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
   }
 
   // Update which icon shows up selected
   for (int i = CKIND_FALCON; i <= CPD_LAST_INDEX; i++) {
     CSIcon_Select_State state = CSIcon_Select_State_NotSelected;
-    u8 colorId = 0;
+    u8 colorId                = 0;
     if (i == cpd->state.char_selection_idx) {
-      state = CSIcon_Select_State_Hover;
+      state   = CSIcon_Select_State_Hover;
       colorId = cpd->state.char_color_idx;
     }
 
@@ -128,20 +129,21 @@ static void _InputsThink(GOBJ *gobj) {
   }
 }
 
-CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallback on_close, CharPickerColorCallback get_next_color) {
-  CharPickerDialog *cpd = calloc(sizeof(CharPickerDialog));
+CharPickerDialog* CharPickerDialog_Init(GUI_GameSetup* gui, CharPickerCloseCallback on_close,
+                                        CharPickerColorCallback get_next_color) {
+  CharPickerDialog* cpd = calloc(sizeof(CharPickerDialog));
 
   // Init char picker dialog jobj
-  cpd->jobj_set = gui->jobjs[GUI_GameSetup_JOBJ_CharDialog];
-  cpd->gobj = JOBJ_LoadSet(0, cpd->jobj_set, 0, 0, 3, 1, 0, GObj_Anim);
+  cpd->jobj_set  = gui->jobjs[GUI_GameSetup_JOBJ_CharDialog];
+  cpd->gobj      = JOBJ_LoadSet(0, cpd->jobj_set, 0, 0, 3, 1, 0, GObj_Anim);
   cpd->root_jobj = cpd->gobj->hsd_object;
 
   // Store callback
-  cpd->on_close = on_close;
+  cpd->on_close       = on_close;
   cpd->get_next_color = get_next_color;
 
   // Connect CharStageIcons for each character to the dialog
-  JOBJ *cur_joint = cpd->root_jobj->child->child->sibling->child;
+  JOBJ* cur_joint = cpd->root_jobj->child->child->sibling->child;
   for (int i = CKIND_FALCON; i <= CPD_LAST_INDEX; i++) {
     cpd->char_icons[i] = CSIcon_Init(gui);
     // Assign material to chars / random
@@ -154,7 +156,7 @@ CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallb
   }
 
   // Create GOBJ to handle inputs
-  GOBJ *input_handler_gobj = GObj_Create(4, 0, 128);
+  GOBJ* input_handler_gobj = GObj_Create(4, 0, 128);
   GObj_AddUserData(input_handler_gobj, 4, HSD_Free, cpd);
   GObj_AddProc(input_handler_gobj, _InputsThink, 0);
 
@@ -165,11 +167,11 @@ CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallb
   return cpd;
 }
 
-void CharPickerDialog_Free(CharPickerDialog *cpd) {
+void CharPickerDialog_Free(CharPickerDialog* cpd) {
   // Not implemented because we only initialize a very limited amount of these
 }
 
-void CharPickerDialog_SetPos(CharPickerDialog *cpd, Vec3 pos) {
+void CharPickerDialog_SetPos(CharPickerDialog* cpd, Vec3 pos) {
   cpd->state.pos = pos;
   if (!cpd->state.is_open) {
     return;
@@ -178,15 +180,15 @@ void CharPickerDialog_SetPos(CharPickerDialog *cpd, Vec3 pos) {
   _SetPos(cpd, pos);
 }
 
-void CharPickerDialog_OpenDialog(CharPickerDialog *cpd, u8 start_char_idx, u8 start_char_color) {
-  cpd->state.is_open = true;
+void CharPickerDialog_OpenDialog(CharPickerDialog* cpd, u8 start_char_idx, u8 start_char_color) {
+  cpd->state.is_open            = true;
   cpd->state.char_selection_idx = start_char_idx;
-  cpd->state.char_color_idx = start_char_color;
-  cpd->state.open_frame_count = 0;
+  cpd->state.char_color_idx     = start_char_color;
+  cpd->state.open_frame_count   = 0;
   _SetPos(cpd, cpd->state.pos);
 }
 
-void CharPickerDialog_CloseDialog(CharPickerDialog *cpd) {
+void CharPickerDialog_CloseDialog(CharPickerDialog* cpd) {
   cpd->state.is_open = false;
   _SetPos(cpd, (Vec3){0, 1000, 0});
 }

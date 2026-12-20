@@ -1,15 +1,15 @@
 #include "GameSetup.h"
 
 #include "../../Common.h"
-#include "../../Extras.h"
-#include "../../Slippi.h"
 #include "../../Components/Button.h"
 #include "../../Components/CharStageBoxSelector.h"
 #include "../../Components/CharStageIcon.h"
 #include "../../Components/StockIcon.h"
+#include "../../Extras.h"
 #include "../../Files.h"
 #include "../../Game/Characters.h"
 #include "../../Game/Sounds.h"
+#include "../../Slippi.h"
 
 #define GAME_INFO_CHARACTER_OFFSET 0x60
 #define GAME_INFO_COLOR_OFFSET 0x63
@@ -21,21 +21,21 @@ typedef struct {
 } GameInfoSelection;
 
 // MexTK resolves these by name from mnFunction.txt
-void minor_load(GameSetup_SceneData *minor_data);
+void minor_load(GameSetup_SceneData* minor_data);
 void minor_think(void);
-void minor_exit(GameSetup_SceneData *minor_data);
+void minor_exit(GameSetup_SceneData* minor_data);
 
-static HSD_Archive *gui_archive;
-static GUI_GameSetup *gui_assets;
-static GameSetup_Data *data;
+static HSD_Archive* gui_archive;
+static GUI_GameSetup* gui_assets;
+static GameSetup_Data* data;
 
 // Forward-declared local functions
 static void InitState(void);
 static void InitSteps(void);
 static void InitHeader(void);
 static void InitAllSelectorJobjs(void);
-static void CObjThink(GOBJ *gobj);
-static void InputsThink(GOBJ *gobj);
+static void CObjThink(GOBJ* gobj);
+static void InputsThink(GOBJ* gobj);
 static void TerminateConnection(void);
 static void HandleOpponentStep(void);
 static void CompleteCurrentStep(int committed_count);
@@ -49,25 +49,25 @@ static bool UpdateTimer(void);
 static void IncrementSelectorIndex(void);
 static void DecrementSelectorIndex(void);
 static void ResetSelectorIndex(void);
-static void OnCharSelectionComplete(CharPickerDialog *cpd, bool is_selection);
+static void OnCharSelectionComplete(CharPickerDialog* cpd, bool is_selection);
 static u8 GetNextColor(u8 charId, u8 colorId, int incr);
 static u8 GetVanilaMaxColors(u8 charId);
 static bool IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx);
 
-static void LoopAnim(AOBJ *aobj) {
+static void LoopAnim(AOBJ* aobj) {
   AOBJ_SetFlags(aobj, AOBJ_LOOP);
 }
 
-void minor_load(GameSetup_SceneData *minor_data) {
+void minor_load(GameSetup_SceneData* minor_data) {
   // OSReport("minor load\n");
 
-  data = calloc(sizeof(GameSetup_Data));
+  data             = calloc(sizeof(GameSetup_Data));
   data->scene_data = minor_data;
 
   // If this is a tiebreak, just set match selections and terminate scene to go back into a game
   if (minor_data->tiebreak_game_num > 0) {
-    data->process_type = GameSetup_Process_Type_SKIP;
-    data->state.is_complete = true;
+    data->process_type           = GameSetup_Process_Type_SKIP;
+    data->state.is_complete      = true;
     data->state.should_terminate = true;
 
     // Doesn't matter what we send here, overwrite from previous game should still be active
@@ -85,19 +85,19 @@ void minor_load(GameSetup_SceneData *minor_data) {
   }
 
   ExiSlippi_ReportMatchStatus_Query statusQuery ALIGNED(EXI_TRANSFER_ALIGNMENT) = {
-      .command = ExiSlippi_Command_REPORT_MATCH_STATUS,
-      .statusIdx = 10 + (minor_data->cur_game - 1),  // 10 is the offset for game_setup_1
+      .command   = ExiSlippi_Command_REPORT_MATCH_STATUS,
+      .statusIdx = 10 + (minor_data->cur_game - 1), // 10 is the offset for game_setup_1
   };
   ExiSlippi_Transfer(&statusQuery, sizeof(statusQuery), ExiSlippi_TransferMode_WRITE);
 
   // Allocate some memory used throughout
-  data->match_state = ExiSlippi_LoadMatchState(0);  // Fetch initial match state
-  data->fetch_query = calloc(sizeof(ExiSlippi_FetchStep_Query));
-  data->fetch_resp = calloc(sizeof(ExiSlippi_FetchStep_Response));
+  data->match_state    = ExiSlippi_LoadMatchState(0); // Fetch initial match state
+  data->fetch_query    = calloc(sizeof(ExiSlippi_FetchStep_Query));
+  data->fetch_resp     = calloc(sizeof(ExiSlippi_FetchStep_Response));
   data->complete_query = calloc(sizeof(ExiSlippi_CompleteStep_Query));
 
   // Set up input handler. Initialize at top to make sure it runs before anything else
-  GOBJ *input_handler_gobj = GObj_Create(4, 0, 128);
+  GOBJ* input_handler_gobj = GObj_Create(4, 0, 128);
   GObj_AddProc(input_handler_gobj, InputsThink, 0);
 
   // Load file
@@ -105,8 +105,8 @@ void minor_load(GameSetup_SceneData *minor_data) {
   // gui_archive = Archive_LoadFile("GmTou1p.dat");
   gui_assets = Archive_GetPublicAddress(gui_archive, "ScGamTour_scene_data");
 
-  GOBJ *cam_gobj = GObj_Create(2, 3, 128);
-  COBJ *cam_cobj = COBJ_LoadDesc(gui_assets->cobjs[0]);
+  GOBJ* cam_gobj = GObj_Create(2, 3, 128);
+  COBJ* cam_cobj = COBJ_LoadDesc(gui_assets->cobjs[0]);
   GObj_AddObject(cam_gobj, 1, cam_cobj);
   GOBJ_InitCamera(cam_gobj, CObjThink, 0);
   GObj_AddProc(cam_gobj, MainMenu_CamRotateThink, 5);
@@ -118,21 +118,21 @@ void minor_load(GameSetup_SceneData *minor_data) {
   stc_css_cobjdesc = gui_assets->cobjs[0];
 
   // create fog
-  GOBJ *fog_gobj = GObj_Create(14, 2, 0);
-  HSD_Fog *fog = Fog_LoadDesc(gui_assets->fog[0]);
+  GOBJ* fog_gobj = GObj_Create(14, 2, 0);
+  HSD_Fog* fog   = Fog_LoadDesc(gui_assets->fog[0]);
   GObj_AddObject(fog_gobj, 4, fog);
   GObj_AddGXLink(fog_gobj, GXLink_Fog, 0, 128);
 
   // create lights
-  GOBJ *light_gobj = GObj_Create(3, 4, 128);
-  LOBJ *lobj = LObj_LoadAll(gui_assets->lights);
+  GOBJ* light_gobj = GObj_Create(3, 4, 128);
+  LOBJ* lobj       = LObj_LoadAll(gui_assets->lights);
   GObj_AddObject(light_gobj, 2, lobj);
   GObj_AddGXLink(light_gobj, GXLink_LObj, 0, 128);
 
   // create background. Its model and animations are the vanilla tournament scene's, which play
   // once, so loop them here to keep the dome turning
-  GOBJ *bg_gobj = JOBJ_LoadSet(0, gui_assets->jobjs[GUI_GameSetup_JOBJ_Background], 0, 0, 3, 1, 1, GObj_Anim);
-  JOBJ_ForEachAnim(bg_gobj->hsd_object, 6, 0xFFFF, LoopAnim, 6, 0, 0);
+  GOBJ* bg_gobj = JOBJ_LoadSet(0, gui_assets->jobjs[GUI_GameSetup_JOBJ_Background], 0, 0, 3, 1, 1, GObj_Anim);
+  JOBJ_ForEachAnim(bg_gobj->hsd_object, 6, 0xffff, LoopAnim, 6, 0, 0);
 
   // Load panel and frame
   JOBJ_LoadSet(0, gui_assets->jobjs[GUI_GameSetup_JOBJ_Panels], 0, 0, 3, 1, 1, GObj_Anim);
@@ -141,10 +141,10 @@ void minor_load(GameSetup_SceneData *minor_data) {
   InitAllSelectorJobjs();
 
   // Prepare text
-  data->text = Text_CreateText(0, 0);
-  data->text->kerning = 1;
-  data->text->align = 1;  // align center
-  data->text->use_aspect = 1;
+  data->text                 = Text_CreateText(0, 0);
+  data->text->kerning        = 1;
+  data->text->align          = 1; // align center
+  data->text->use_aspect     = 1;
   data->text->viewport_scale = (Vec2){0.01, 0.01};
 
   // Load confirm/change buttons
@@ -195,64 +195,62 @@ void minor_think(void) {
 
     data->match_state = ExiSlippi_LoadMatchState(data->match_state);
 
-    u8 notReady = !data->match_state->is_local_player_ready || !data->match_state->is_remote_player_ready;
+    u8 notReady    = !data->match_state->is_local_player_ready || !data->match_state->is_remote_player_ready;
     u8 isConnected = data->match_state->mm_state == ExiSlippi_MmState_CONNECTION_SUCCESS;
 
     // Don't exit the scene until both players are ready. Needed to make sure RNG is synced as well
     // as ensure both clients have been reset correctly (esp on tiebreak)
-    if (notReady && isConnected) {
-      return;
-    }
+    if (notReady && isConnected) return;
 
     // TODO: Play an animation on selected stage and play a sound
     Scene_ExitMinor();
   }
 }
 
-void minor_exit(GameSetup_SceneData *minor_data) {
+void minor_exit(GameSetup_SceneData* minor_data) {
   // OSReport("minor exit\n");
 }
 
 static void InitState(void) {
-  data->state.selector_idx = -1;  // Start with nothing selected, will update for the selector
+  data->state.selector_idx          = -1; // Start with nothing selected, will update for the selector
   data->state.selected_values_count = 0;
 }
 
-static FlatTexture *InitStepLabel(CSIcon *icon, FlatTexture_Texture tex) {
-  FlatTexture *label = FlatTexture_Init(gui_assets);
+static FlatTexture* InitStepLabel(CSIcon* icon, FlatTexture_Texture tex) {
+  FlatTexture* label = FlatTexture_Init(gui_assets);
   FlatTexture_SetTexture(label, tex);
   JOBJ_AttachPosition(label->root_jobj, icon->root_jobj);
   return label;
 }
 
-static RightArrow *InitStepArrow(CSIcon *icon) {
-  RightArrow *arrow = RightArrow_Init(gui_assets);
+static RightArrow* InitStepArrow(CSIcon* icon) {
+  RightArrow* arrow = RightArrow_Init(gui_assets);
   JOBJ_AttachPosition(arrow->root_jobj, icon->root_jobj);
   return arrow;
 }
 
-static GameInfoSelection GetGameInfoSelection(const ExiSlippi_MatchState_Response *matchState, u8 playerIdx) {
+static GameInfoSelection GetGameInfoSelection(const ExiSlippi_MatchState_Response* matchState, u8 playerIdx) {
   const int offset = playerIdx * GAME_INFO_PLAYER_STRIDE;
   return (GameInfoSelection){
-      .charId = matchState->game_info_block[GAME_INFO_CHARACTER_OFFSET + offset],
+      .charId  = matchState->game_info_block[GAME_INFO_CHARACTER_OFFSET + offset],
       .colorId = matchState->game_info_block[GAME_INFO_COLOR_OFFSET + offset],
   };
 }
 
 static void InitStrikingSteps(void) {
-  ExiSlippi_MatchState_Response *match_state = data->match_state;
+  ExiSlippi_MatchState_Response* match_state = data->match_state;
 
-  data->step_count = 5;
-  data->steps = calloc(data->step_count * sizeof(GameSetup_Step));
+  data->step_count     = 5;
+  data->steps          = calloc(data->step_count * sizeof(GameSetup_Step));
   data->state.step_idx = 0;
 
   u8 isFirst = match_state->local_player_idx == 0;
 
-  FlatTexture_Texture labelYourChar = FlatTexture_Texture_YOUR_CHAR_LABEL;
-  FlatTexture_Texture labelOppChar = FlatTexture_Texture_OPP_CHAR_LABEL;
-  FlatTexture_Texture descSelectStrike = FlatTexture_Texture_SELECT_STRIKE_DESC;
+  FlatTexture_Texture labelYourChar        = FlatTexture_Texture_YOUR_CHAR_LABEL;
+  FlatTexture_Texture labelOppChar         = FlatTexture_Texture_OPP_CHAR_LABEL;
+  FlatTexture_Texture descSelectStrike     = FlatTexture_Texture_SELECT_STRIKE_DESC;
   FlatTexture_Texture descSelectTwoStrikes = FlatTexture_Texture_SELECT_TWO_STRIKES_DESC;
-  FlatTexture_Texture descWaitStrike = FlatTexture_Texture_WAIT_STRIKE_DESC;
+  FlatTexture_Texture descWaitStrike       = FlatTexture_Texture_WAIT_STRIKE_DESC;
 
   GameInfoSelection player1 = GetGameInfoSelection(match_state, 0);
   GameInfoSelection player2 = GetGameInfoSelection(match_state, 1);
@@ -265,71 +263,77 @@ static void InitStrikingSteps(void) {
   if (isColorMatch) {
     // Add this ban to scene data, this color will be banned for the duration of the set
     data->scene_data->color_ban_active = 1;
-    data->scene_data->color_ban_char = player1.charId;
-    data->scene_data->color_ban_color = player1.colorId;
+    data->scene_data->color_ban_char   = player1.charId;
+    data->scene_data->color_ban_color  = player1.colorId;
   }
 
-  data->steps[0].player_idx = 0;
-  data->steps[0].type = GameSetup_Step_Type_CHOOSE_COLOR;
+  // clang-format off
+  data->steps[0].player_idx               = 0;
+  data->steps[0].type                     = GameSetup_Step_Type_CHOOSE_COLOR;
   data->steps[0].required_selection_count = 1;
-  data->steps[0].hide_secondary_button = true;
-  data->steps[0].char_selection = player1.charId;
-  data->steps[0].char_color_selection = player1.colorId;
-  data->steps[0].timer_seconds = COLOR_SELECTION_SECONDS;
-  data->steps[0].selectors = isFirst ? data->char_selectors : data->char_wait_selectors;
-  data->steps[0].selector_count = 1;
-  data->steps[0].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[0].desc_tex = isFirst ? FlatTexture_Texture_SELECT_COLOR_DESC : FlatTexture_Texture_WAIT_COLOR_DESC;
-  data->steps[0].label = InitStepLabel(data->steps[0].display_icons[0], isFirst ? labelYourChar : labelOppChar);
-  data->steps[0].arrow = 0;
+  data->steps[0].hide_secondary_button    = true;
+  data->steps[0].char_selection           = player1.charId;
+  data->steps[0].char_color_selection     = player1.colorId;
+  data->steps[0].timer_seconds            = COLOR_SELECTION_SECONDS;
+  data->steps[0].selectors                = isFirst ? data->char_selectors : data->char_wait_selectors;
+  data->steps[0].selector_count           = 1;
+  data->steps[0].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[0].desc_tex                 = isFirst
+                                              ? FlatTexture_Texture_SELECT_COLOR_DESC
+                                              : FlatTexture_Texture_WAIT_COLOR_DESC;
+  data->steps[0].label                    = InitStepLabel(data->steps[0].display_icons[0], isFirst ? labelYourChar : labelOppChar);
+  data->steps[0].arrow                    = 0;
 
-  data->steps[1].player_idx = 1;
-  data->steps[1].type = GameSetup_Step_Type_CHOOSE_COLOR;
+  data->steps[1].player_idx               = 1;
+  data->steps[1].type                     = GameSetup_Step_Type_CHOOSE_COLOR;
   data->steps[1].required_selection_count = 1;
-  data->steps[1].hide_secondary_button = true;
-  data->steps[1].char_selection = player2.charId;
-  data->steps[1].char_color_selection = player2.colorId;
-  data->steps[1].timer_seconds = COLOR_SELECTION_SECONDS;
-  data->steps[1].selectors = isFirst ? data->char_wait_selectors : data->char_selectors;
-  data->steps[1].selector_count = 1;
-  data->steps[1].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[1].desc_tex = isFirst ? FlatTexture_Texture_WAIT_COLOR_DESC : FlatTexture_Texture_SELECT_COLOR_DESC;
-  data->steps[1].label = InitStepLabel(data->steps[1].display_icons[0], isFirst ? labelOppChar : labelYourChar);
-  data->steps[1].arrow = InitStepArrow(data->steps[1].display_icons[0]);
+  data->steps[1].hide_secondary_button    = true;
+  data->steps[1].char_selection           = player2.charId;
+  data->steps[1].char_color_selection     = player2.colorId;
+  data->steps[1].timer_seconds            = COLOR_SELECTION_SECONDS;
+  data->steps[1].selectors                = isFirst ? data->char_wait_selectors : data->char_selectors;
+  data->steps[1].selector_count           = 1;
+  data->steps[1].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[1].desc_tex                 = isFirst
+                                              ? FlatTexture_Texture_SELECT_COLOR_DESC
+                                              : FlatTexture_Texture_WAIT_COLOR_DESC;
+  data->steps[1].label                    = InitStepLabel(data->steps[1].display_icons[0], isFirst ? labelOppChar : labelYourChar);
+  data->steps[1].arrow                    = InitStepArrow(data->steps[1].display_icons[0]);
 
-  data->steps[2].player_idx = 0;
-  data->steps[2].type = GameSetup_Step_Type_REMOVE_STAGE;
+  data->steps[2].player_idx               = 0;
+  data->steps[2].type                     = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[2].required_selection_count = 1;
-  data->steps[2].timer_seconds = STAGE_SELECTION_SECONDS;
-  data->steps[2].selectors = data->stage_strike_selectors;
-  data->steps[2].selector_count = STRIKE_STAGE_SELECTOR_COUNT;
-  data->steps[2].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[2].desc_tex = isFirst ? descSelectStrike : descWaitStrike;
-  data->steps[2].label = InitStepLabel(data->steps[2].display_icons[0], FlatTexture_Texture_STRIKE1_LABEL);
-  data->steps[2].arrow = InitStepArrow(data->steps[2].display_icons[0]);
+  data->steps[2].timer_seconds            = STAGE_SELECTION_SECONDS;
+  data->steps[2].selectors                = data->stage_strike_selectors;
+  data->steps[2].selector_count           = STRIKE_STAGE_SELECTOR_COUNT;
+  data->steps[2].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[2].desc_tex                 = isFirst ? descSelectStrike : descWaitStrike;
+  data->steps[2].label                    = InitStepLabel(data->steps[2].display_icons[0], FlatTexture_Texture_STRIKE1_LABEL);
+  data->steps[2].arrow                    = InitStepArrow(data->steps[2].display_icons[0]);
 
-  data->steps[3].player_idx = 1;
-  data->steps[3].type = GameSetup_Step_Type_REMOVE_STAGE;
+  data->steps[3].player_idx               = 1;
+  data->steps[3].type                     = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[3].required_selection_count = 2;
-  data->steps[3].timer_seconds = STAGE_SELECTION_SECONDS;
-  data->steps[3].selectors = data->stage_strike_selectors;
-  data->steps[3].selector_count = STRIKE_STAGE_SELECTOR_COUNT;
-  data->steps[3].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[3].display_icons[1] = CSIcon_Init(gui_assets);
-  data->steps[3].desc_tex = isFirst ? descWaitStrike : descSelectTwoStrikes;
-  data->steps[3].label = InitStepLabel(data->steps[3].display_icons[0], FlatTexture_Texture_STRIKE23_LABEL);
-  data->steps[3].arrow = InitStepArrow(data->steps[3].display_icons[0]);
+  data->steps[3].timer_seconds            = STAGE_SELECTION_SECONDS;
+  data->steps[3].selectors                = data->stage_strike_selectors;
+  data->steps[3].selector_count           = STRIKE_STAGE_SELECTOR_COUNT;
+  data->steps[3].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[3].display_icons[1]         = CSIcon_Init(gui_assets);
+  data->steps[3].desc_tex                 = isFirst ? descWaitStrike : descSelectTwoStrikes;
+  data->steps[3].label                    = InitStepLabel(data->steps[3].display_icons[0], FlatTexture_Texture_STRIKE23_LABEL);
+  data->steps[3].arrow                    = InitStepArrow(data->steps[3].display_icons[0]);
 
-  data->steps[4].player_idx = 0;
-  data->steps[4].type = GameSetup_Step_Type_REMOVE_STAGE;
+  data->steps[4].player_idx               = 0;
+  data->steps[4].type                     = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[4].required_selection_count = 1;
-  data->steps[4].timer_seconds = FINAL_STRIKE_SECONDS;
-  data->steps[4].selectors = data->stage_strike_selectors;
-  data->steps[4].selector_count = STRIKE_STAGE_SELECTOR_COUNT;
-  data->steps[4].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[4].desc_tex = isFirst ? descSelectStrike : descWaitStrike;
-  data->steps[4].label = InitStepLabel(data->steps[4].display_icons[0], FlatTexture_Texture_STRIKE4_LABEL);
-  data->steps[4].arrow = InitStepArrow(data->steps[4].display_icons[0]);
+  data->steps[4].timer_seconds            = FINAL_STRIKE_SECONDS;
+  data->steps[4].selectors                = data->stage_strike_selectors;
+  data->steps[4].selector_count           = STRIKE_STAGE_SELECTOR_COUNT;
+  data->steps[4].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[4].desc_tex                 = isFirst ? descSelectStrike : descWaitStrike;
+  data->steps[4].label                    = InitStepLabel(data->steps[4].display_icons[0], FlatTexture_Texture_STRIKE4_LABEL);
+  data->steps[4].arrow                    = InitStepArrow(data->steps[4].display_icons[0]);
+  // clang-format on
 
   // Start with the first two steps completed unless the color matched, allow players to change
   // colors if colors matched
@@ -340,74 +344,76 @@ static void InitStrikingSteps(void) {
 }
 
 static void InitCounterpickingSteps(void) {
-  ExiSlippi_MatchState_Response *match_state = data->match_state;
+  ExiSlippi_MatchState_Response* match_state = data->match_state;
 
-  data->step_count = 4;
-  data->steps = calloc(data->step_count * sizeof(GameSetup_Step));
+  data->step_count     = 4;
+  data->steps          = calloc(data->step_count * sizeof(GameSetup_Step));
   data->state.step_idx = 0;
 
-  const u8 winnerIdx = data->scene_data->prev_winner;
-  const u8 loserIdx = !winnerIdx;
+  const u8 winnerIdx  = data->scene_data->prev_winner;
+  const u8 loserIdx   = !winnerIdx;
   const bool isWinner = match_state->local_player_idx == winnerIdx;
 
-  FlatTexture_Texture labelYourChar = FlatTexture_Texture_YOUR_CHAR_LABEL;
-  FlatTexture_Texture labelOppChar = FlatTexture_Texture_OPP_CHAR_LABEL;
-  FlatTexture_Texture descSelectChar = FlatTexture_Texture_EMPTY;
-  FlatTexture_Texture descWaitChar = FlatTexture_Texture_WAIT_CHAR_DESC;
-  FlatTexture_Texture descSelectBan = FlatTexture_Texture_SELECT_BAN_DESC;
-  FlatTexture_Texture descWaitBan = FlatTexture_Texture_WAIT_BAN_DESC;
+  FlatTexture_Texture labelYourChar   = FlatTexture_Texture_YOUR_CHAR_LABEL;
+  FlatTexture_Texture labelOppChar    = FlatTexture_Texture_OPP_CHAR_LABEL;
+  FlatTexture_Texture descSelectChar  = FlatTexture_Texture_EMPTY;
+  FlatTexture_Texture descWaitChar    = FlatTexture_Texture_WAIT_CHAR_DESC;
+  FlatTexture_Texture descSelectBan   = FlatTexture_Texture_SELECT_BAN_DESC;
+  FlatTexture_Texture descWaitBan     = FlatTexture_Texture_WAIT_BAN_DESC;
   FlatTexture_Texture descSelectStage = FlatTexture_Texture_SELECT_STAGE_DESC;
-  FlatTexture_Texture descWaitStage = FlatTexture_Texture_WAIT_STAGE_DESC;
+  FlatTexture_Texture descWaitStage   = FlatTexture_Texture_WAIT_STAGE_DESC;
 
-  data->steps[0].player_idx = winnerIdx;
-  data->steps[0].type = GameSetup_Step_Type_REMOVE_STAGE;
+  // clang-format off
+  data->steps[0].player_idx               = winnerIdx;
+  data->steps[0].type                     = GameSetup_Step_Type_REMOVE_STAGE;
   data->steps[0].required_selection_count = 1;
-  data->steps[0].timer_seconds = STAGE_SELECTION_SECONDS;
-  data->steps[0].selectors = data->stage_cp_selectors;
-  data->steps[0].selector_count = CP_STAGE_SELECTOR_COUNT;
-  data->steps[0].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[0].desc_tex = isWinner ? descSelectBan : descWaitBan;
-  data->steps[0].label = InitStepLabel(data->steps[0].display_icons[0], FlatTexture_Texture_BAN_LABEL);
-  data->steps[0].arrow = 0;
+  data->steps[0].timer_seconds            = STAGE_SELECTION_SECONDS;
+  data->steps[0].selectors                = data->stage_cp_selectors;
+  data->steps[0].selector_count           = CP_STAGE_SELECTOR_COUNT;
+  data->steps[0].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[0].desc_tex                 = isWinner ? descSelectBan : descWaitBan;
+  data->steps[0].label                    = InitStepLabel(data->steps[0].display_icons[0], FlatTexture_Texture_BAN_LABEL);
+  data->steps[0].arrow                    = 0;
 
-  data->steps[1].player_idx = loserIdx;
-  data->steps[1].type = GameSetup_Step_Type_CHOOSE_STAGE;
+  data->steps[1].player_idx               = loserIdx;
+  data->steps[1].type                     = GameSetup_Step_Type_CHOOSE_STAGE;
   data->steps[1].required_selection_count = 1;
-  data->steps[1].timer_seconds = STAGE_SELECTION_SECONDS;
-  data->steps[1].selectors = data->stage_cp_selectors;
-  data->steps[1].selector_count = CP_STAGE_SELECTOR_COUNT;
-  data->steps[1].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[1].desc_tex = isWinner ? descWaitStage : descSelectStage;
-  data->steps[1].label = InitStepLabel(data->steps[1].display_icons[0], FlatTexture_Texture_STAGE_LABEL);
-  data->steps[1].arrow = InitStepArrow(data->steps[1].display_icons[0]);
+  data->steps[1].timer_seconds            = STAGE_SELECTION_SECONDS;
+  data->steps[1].selectors                = data->stage_cp_selectors;
+  data->steps[1].selector_count           = CP_STAGE_SELECTOR_COUNT;
+  data->steps[1].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[1].desc_tex                 = isWinner ? descWaitStage : descSelectStage;
+  data->steps[1].label                    = InitStepLabel(data->steps[1].display_icons[0], FlatTexture_Texture_STAGE_LABEL);
+  data->steps[1].arrow                    = InitStepArrow(data->steps[1].display_icons[0]);
 
-  const GameInfoSelection winner = GetGameInfoSelection(match_state, winnerIdx);
-  data->steps[2].player_idx = winnerIdx;
-  data->steps[2].type = GameSetup_Step_Type_CHOOSE_CHAR;
+  const GameInfoSelection winner          = GetGameInfoSelection(match_state, winnerIdx);
+  data->steps[2].player_idx               = winnerIdx;
+  data->steps[2].type                     = GameSetup_Step_Type_CHOOSE_CHAR;
   data->steps[2].required_selection_count = 1;
-  data->steps[2].char_selection = winner.charId;
-  data->steps[2].char_color_selection = winner.colorId;
-  data->steps[2].timer_seconds = CHAR_SELECTION_SECONDS;
-  data->steps[2].selectors = isWinner ? data->char_selectors : data->char_wait_selectors;
-  data->steps[2].selector_count = 1;
-  data->steps[2].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[2].desc_tex = isWinner ? descSelectChar : descWaitChar;
-  data->steps[2].label = InitStepLabel(data->steps[2].display_icons[0], isWinner ? labelYourChar : labelOppChar);
-  data->steps[2].arrow = InitStepArrow(data->steps[2].display_icons[0]);
+  data->steps[2].char_selection           = winner.charId;
+  data->steps[2].char_color_selection     = winner.colorId;
+  data->steps[2].timer_seconds            = CHAR_SELECTION_SECONDS;
+  data->steps[2].selectors                = isWinner ? data->char_selectors : data->char_wait_selectors;
+  data->steps[2].selector_count           = 1;
+  data->steps[2].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[2].desc_tex                 = isWinner ? descSelectChar : descWaitChar;
+  data->steps[2].label                    = InitStepLabel(data->steps[2].display_icons[0], isWinner ? labelYourChar : labelOppChar);
+  data->steps[2].arrow                    = InitStepArrow(data->steps[2].display_icons[0]);
 
-  const GameInfoSelection loser = GetGameInfoSelection(match_state, loserIdx);
-  data->steps[3].player_idx = loserIdx;
-  data->steps[3].type = GameSetup_Step_Type_CHOOSE_CHAR;
+  const GameInfoSelection loser           = GetGameInfoSelection(match_state, loserIdx);
+  data->steps[3].player_idx               = loserIdx;
+  data->steps[3].type                     = GameSetup_Step_Type_CHOOSE_CHAR;
   data->steps[3].required_selection_count = 1;
-  data->steps[3].char_selection = loser.charId;
-  data->steps[3].char_color_selection = loser.colorId;
-  data->steps[3].timer_seconds = CHAR_SELECTION_SECONDS;
-  data->steps[3].selectors = isWinner ? data->char_wait_selectors : data->char_selectors;
-  data->steps[3].selector_count = 1;
-  data->steps[3].display_icons[0] = CSIcon_Init(gui_assets);
-  data->steps[3].desc_tex = isWinner ? descWaitChar : descSelectChar;
-  data->steps[3].label = InitStepLabel(data->steps[3].display_icons[0], isWinner ? labelOppChar : labelYourChar);
-  data->steps[3].arrow = InitStepArrow(data->steps[3].display_icons[0]);
+  data->steps[3].char_selection           = loser.charId;
+  data->steps[3].char_color_selection     = loser.colorId;
+  data->steps[3].timer_seconds            = CHAR_SELECTION_SECONDS;
+  data->steps[3].selectors                = isWinner ? data->char_wait_selectors : data->char_selectors;
+  data->steps[3].selector_count           = 1;
+  data->steps[3].display_icons[0]         = CSIcon_Init(gui_assets);
+  data->steps[3].desc_tex                 = isWinner ? descWaitChar : descSelectChar;
+  data->steps[3].label                    = InitStepLabel(data->steps[3].display_icons[0], isWinner ? labelOppChar : labelYourChar);
+  data->steps[3].arrow                    = InitStepArrow(data->steps[3].display_icons[0]);
+  // clang-format on
 }
 
 static void InitSteps(void) {
@@ -421,7 +427,7 @@ static void InitSteps(void) {
   }
 }
 
-static void InitPlayerInfo(u8 align, float xPos, const char *name, const char *code, s8 rank) {
+static void InitPlayerInfo(u8 align, float xPos, const char* name, const char* code, s8 rank) {
   const float RANK_TEXT_OFFSET = 355.f;
 
   float offsetXPos = xPos;
@@ -432,41 +438,34 @@ static void InitPlayerInfo(u8 align, float xPos, const char *name, const char *c
     offsetXPos = copysignf(fabs(xPos) - RANK_TEXT_OFFSET, xPos);
   }
 
-  Text *text = Text_CreateText(0, 0);
-  text->kerning = 1;
-  text->align = align;
-  text->use_aspect = 1;
+  Text* text = Text_CreateText(0, 0);
+
+  text->kerning        = 1;
+  text->align          = align;
+  text->use_aspect     = 1;
   text->viewport_scale = (Vec2){0.01, 0.01};
-  text->aspect.X *= 2.5;
+  text->aspect.X       = text->aspect.X * 2.5;
 
-  /* Bugfix: name and code were originally sent in as format strings! */
-
-  // int nameSubtextId = Text_AddSubtext(text, offsetXPos, -1940, name);
   int nameSubtextId = Text_AddSubtext(text, offsetXPos, -1940, "%.*s", EXI_PLAYER_NAME_SIZE, name);
   Text_SetScale(text, nameSubtextId, 5, 5);
-  //   int codeSubtextId = Text_AddSubtext(text, offsetXPos, -1740, code);
+
   int codeSubtextId = Text_AddSubtext(text, offsetXPos, -1740, "%.*s", EXI_CONNECT_CODE_SIZE, code);
-  
   Text_SetScale(text, codeSubtextId, 3, 3);
+
   GXColor col = (GXColor){128, 128, 128, 255};
   Text_SetColor(text, codeSubtextId, &col);
 
-  // Return if rank is not visible
-  if (rank < 0) {
-    return;
-  }
+  if (rank < 0) return; // return if rank is not visible
 
   const float RANK_ICON_SCALE_X = 1.85f;
   const float RANK_ICON_SCALE_Y = 1.75f;
-  const float RANK_ICON_HEIGHT = 17.85f;
-  const float RANK_ICON_POS_X = 27.5f;
+  const float RANK_ICON_HEIGHT  = 17.85f;
+  const float RANK_ICON_POS_X   = 27.5f;
 
   // Initialize the rank icon
-  SlippiCSSDataTable *dt = GetSlpCSSDT();
-  SlpCSSDesc *slpCss = dt->SlpCSSDatAddress;
-
-  GOBJ *gobj = GObj_Create(0x4, 0x5, 0x80);
-  JOBJ *rankIconJobj = JOBJ_LoadJoint(slpCss->rankIcons->jobj);
+  SlpCSSDesc* slpCss = GetSlpCSSDT()->SlpCSSDatAddress;
+  GOBJ* gobj         = GObj_Create(0x4, 0x5, 0x80);
+  JOBJ* rankIconJobj = JOBJ_LoadJoint(slpCss->rankIcons->jobj);
 
   rankIconJobj->trans.X = copysignf(RANK_ICON_POS_X, xPos);
   rankIconJobj->trans.Y = RANK_ICON_HEIGHT;
@@ -487,12 +486,10 @@ static void InitPlayerInfo(u8 align, float xPos, const char *name, const char *c
 }
 
 static void InitHeader(void) {
-  GameSetup_SceneData *minor_data = data->scene_data;
+  GameSetup_SceneData* minor_data = data->scene_data;
 
   // Init timer subtext
-  data->timer_subtext_id = Text_AddSubtext(data->text, 0, -1880, "%d:%02d",
-                                           STAGE_SELECTION_SECONDS / SECONDS_PER_MINUTE,
-                                           STAGE_SELECTION_SECONDS % SECONDS_PER_MINUTE);
+  data->timer_subtext_id = Text_AddSubtext(data->text, 0, -1880, "%d:%02d", STAGE_SELECT_INIT_MINS, STAGE_SELECT_INIT_SECS);
   Text_SetScale(data->text, data->timer_subtext_id, 6, 6);
 
   // Init character name subtexts
@@ -511,16 +508,16 @@ static void InitHeader(void) {
   data->game_results = calloc(minor_data->max_games * sizeof(*data->game_results));
 
   // Init game score. Need to make the correct number of elements
-  float gap = 2.2;
-  float xPos = 0;
+  float gap  = 2.2f;
+  float xPos = 0.0f;
 
-  // Move to x pos for first item. Should always be odd number of items so we don't need to handle
-  // positioning for even number
+  // Move to x pos for first item. Should always be odd number of items so
+  // we don't need to handle positioning for even numbers
   xPos -= gap * (int)(minor_data->max_games / 2);
 
   // Initialize the box selectors
   for (int i = 0; i < minor_data->max_games; i++) {
-    GameResult *gr = GameResult_Init(gui_assets);
+    GameResult* gr = GameResult_Init(gui_assets);
     GameResult_SetPos(gr, (Vec3){xPos, 21.45, 0});
 
     // Check if player won this game if the game is complete
@@ -534,8 +531,8 @@ static void InitHeader(void) {
   }
 }
 
-static void InitSelectorJobjs(const CSIcon_Material *iconMats, CSBoxSelector **selectors, int count) {
-  float gap = 8;
+static void InitSelectorJobjs(const CSIcon_Material* iconMats, CSBoxSelector** selectors, int count) {
+  float gap  = 8;
   float yPos = 5;
   float xPos = 0;
 
@@ -549,7 +546,7 @@ static void InitSelectorJobjs(const CSIcon_Material *iconMats, CSBoxSelector **s
 
   // Initialize the box selectors
   for (int i = 0; i < count; i++) {
-    CSBoxSelector *csbs = CSBoxSelector_Init(gui_assets);
+    CSBoxSelector* csbs = CSBoxSelector_Init(gui_assets);
     CSIcon_SetMaterial(csbs->icon, iconMats[i]);
     CSBoxSelector_SetPos(csbs, (Vec3){xPos, yPos, 0});
     CSBoxSelector_SetVisibility(csbs, false);
@@ -560,28 +557,32 @@ static void InitSelectorJobjs(const CSIcon_Material *iconMats, CSBoxSelector **s
 }
 
 static void InitAllSelectorJobjs(void) {
-  ExiSlippi_MatchState_Response *match_state = data->match_state;
+  ExiSlippi_MatchState_Response* match_state = data->match_state;
 
   if (data->process_type == GameSetup_Process_Type_STAGE_STRIKING) {
+    // clang-format off
     static const CSIcon_Material stageStrikeMats[] = {
-        CSIcon_Material_Fountain,
-        CSIcon_Material_Dreamland,
-        CSIcon_Material_Yoshis,
-        CSIcon_Material_FinalDestination,
-        CSIcon_Material_Battlefield,
+      CSIcon_Material_Fountain,
+      CSIcon_Material_Dreamland,
+      CSIcon_Material_Yoshis,
+      CSIcon_Material_FinalDestination,
+      CSIcon_Material_Battlefield
     };
+    // clang-format on
     InitSelectorJobjs(stageStrikeMats, data->stage_strike_selectors, STRIKE_STAGE_SELECTOR_COUNT);
   }
 
   if (data->process_type == GameSetup_Process_Type_COUNTERPICKING) {
+    // clang-format off
     static const CSIcon_Material stageCpMats[] = {
-        CSIcon_Material_Fountain,
-        CSIcon_Material_Dreamland,
-        CSIcon_Material_Yoshis,
-        CSIcon_Material_Battlefield,
-        CSIcon_Material_FinalDestination,
-        CSIcon_Material_Pokemon,
+      CSIcon_Material_Fountain,
+      CSIcon_Material_Dreamland,
+      CSIcon_Material_Yoshis,
+      CSIcon_Material_Battlefield,
+      CSIcon_Material_FinalDestination,
+      CSIcon_Material_Pokemon
     };
+    // clang-format on
     InitSelectorJobjs(stageCpMats, data->stage_cp_selectors, CP_STAGE_SELECTOR_COUNT);
   }
 
@@ -589,7 +590,9 @@ static void InitAllSelectorJobjs(void) {
   InitSelectorJobjs(unknownCharMats, data->char_wait_selectors, 1);
 
   GameInfoSelection local = GetGameInfoSelection(match_state, match_state->local_player_idx);
-  if (local.colorId >= GetVanilaMaxColors(local.charId)) local.colorId = 0;
+  if (local.colorId >= GetVanilaMaxColors(local.charId)) {
+    local.colorId = 0;
+  }
   const CSIcon_Material playerCharMats[] = {CSIcon_ConvertCharToMat(local.charId)};
   InitSelectorJobjs(playerCharMats, data->char_selectors, 1);
   CSIcon_SetStockIconVisibility(data->char_selectors[0]->icon, true);
@@ -597,7 +600,7 @@ static void InitAllSelectorJobjs(void) {
 }
 
 static void ResetButtonState(u8 is_visible) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   for (int i = 0; i < data->button_count; i++) {
     Button_SetHover(data->buttons[i], false);
@@ -622,12 +625,10 @@ static void ResetButtonState(u8 is_visible) {
   FlatTexture_SetVisibility(data->description, !is_visible);
 }
 
-static void CObjThink(GOBJ *gobj) {
-  COBJ *cobj = gobj->hsd_object;
+static void CObjThink(GOBJ* gobj) {
+  COBJ* cobj = gobj->hsd_object;
 
-  if (!CObj_SetCurrent(cobj)) {
-    return;
-  }
+  if (!CObj_SetCurrent(cobj)) return;
 
   // HSD_Fog *fog = stc_fog;
   CObj_SetEraseColor(0, 0, 0, 255);
@@ -637,25 +638,23 @@ static void CObjThink(GOBJ *gobj) {
 }
 
 static void UpdateButtonHoverPos(u64 scrollInputs) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
-  int btnCnt = step->hide_secondary_button ? 1 : data->button_count;
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // No need to do anything if we only have one button
-  if (btnCnt == 1) {
-    return;
-  }
+  int btnCnt = step->hide_secondary_button ? 1 : data->button_count;
+  if (btnCnt == 1) return;
 
   ////////////////////////////////
   // Adjust button hover
   ////////////////////////////////
+
+  // Handle right and left inputs
   if (scrollInputs & (HSD_BUTTON_RIGHT | HSD_BUTTON_DPAD_RIGHT)) {
-    // Handle a right input
     data->state.btn_hover_idx++;
-    SFX_PlayCommon(CommonSound_NEXT);  // Play move SFX
+    SFX_PlayCommon(CommonSound_NEXT); // Play move SFX
   } else if (scrollInputs & (HSD_BUTTON_LEFT | HSD_BUTTON_DPAD_LEFT)) {
-    // Handle a left input
     data->state.btn_hover_idx--;
-    SFX_PlayCommon(CommonSound_NEXT);  // Play move SFX
+    SFX_PlayCommon(CommonSound_NEXT); // Play move SFX
   }
 
   if (data->state.btn_hover_idx < 0) {
@@ -680,22 +679,22 @@ static void HandleDisconnectInputs(void) {
   }
 }
 
-static void HandleStageInputs(GameSetup_Step *step) {
-  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
-  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
+static void HandleStageInputs(GameSetup_Step* step) {
+  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport); // long delay between initial triggers, then frequent
+  u64 downInputs   = Pad_GetDown(stc_menu_singeplyport);
 
   if (data->state.selector_idx >= 0) {
     ////////////////////////////////
     // Adjust scroll position
     ////////////////////////////////
+
+    // Handle right and left inputs
     if (scrollInputs & (HSD_BUTTON_RIGHT | HSD_BUTTON_DPAD_RIGHT)) {
-      // Handle a right input
       IncrementSelectorIndex();
-      SFX_PlayCommon(CommonSound_NEXT);  // Play move SFX
+      SFX_PlayCommon(CommonSound_NEXT); // Play move SFX
     } else if (scrollInputs & (HSD_BUTTON_LEFT | HSD_BUTTON_DPAD_LEFT)) {
-      // Handle a left input
       DecrementSelectorIndex();
-      SFX_PlayCommon(CommonSound_NEXT);  // Play move SFX
+      SFX_PlayCommon(CommonSound_NEXT); // Play move SFX
     }
 
     ////////////////////////////////
@@ -704,9 +703,8 @@ static void HandleStageInputs(GameSetup_Step *step) {
     // TODO: Handle buttons before scroll, don't scroll on the same frame a button is pressed
     if (downInputs & HSD_BUTTON_A) {
       int idx = data->state.selector_idx;
-      u8 isSelected = step->selectors[idx]->state.is_selected;
 
-      if (isSelected) {
+      if (step->selectors[idx]->state.is_selected) {
         CSBoxSelector_SetSelectState(step->selectors[idx], CSBoxSelector_Select_State_NotSelected);
         data->state.selected_values_count--;
       } else {
@@ -740,8 +738,7 @@ static void HandleStageInputs(GameSetup_Step *step) {
     if (data->state.selected_values_count >= step->required_selection_count) {
       // Clear selection index
       data->state.prev_selector_idx = data->state.selector_idx;
-      data->state.selector_idx = -1;
-
+      data->state.selector_idx      = -1;
       ResetButtonState(true);
     }
   } else {
@@ -750,8 +747,8 @@ static void HandleStageInputs(GameSetup_Step *step) {
 
     // TODO: Handle buttons before scroll, don't scroll on the same frame a button is pressed
     if (downInputs & HSD_BUTTON_B || (downInputs & HSD_BUTTON_A && data->state.btn_hover_idx == 1)) {
-      data->state.selector_idx = data->state.prev_selector_idx;
       data->state.selected_values_count = 0;
+      data->state.selector_idx          = data->state.prev_selector_idx;
       for (int i = 0; i < step->selector_count; i++) {
         // Only reset selectors that are currently selected
         if (!step->selectors[i]->state.is_selected) {
@@ -777,9 +774,9 @@ static void HandleStageInputs(GameSetup_Step *step) {
   UpdateHoverDisplays();
 }
 
-static void HandleCharacterInputs(GameSetup_Step *step) {
-  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport);  // long delay between initial triggers, then frequent
-  u64 downInputs = Pad_GetDown(stc_menu_singeplyport);
+static void HandleCharacterInputs(GameSetup_Step* step) {
+  u64 scrollInputs = Pad_GetRapidHeld(stc_menu_singeplyport); // long delay between initial triggers, then frequent
+  u64 downInputs   = Pad_GetDown(stc_menu_singeplyport);
 
   // If char picker dialog is open, don't process inputs here. The callback function
   // OnCharSelectionComplete will be used to return to the button state
@@ -787,7 +784,7 @@ static void HandleCharacterInputs(GameSetup_Step *step) {
     // Takes scroll inputs and updates button selection state position
     UpdateButtonHoverPos(scrollInputs);
 
-    u8 charId = CSIcon_ConvertMatToChar(step->selectors[0]->icon->state.material);
+    u8 charId    = CSIcon_ConvertMatToChar(step->selectors[0]->icon->state.material);
     u8 charColor = step->selectors[0]->icon->stock_icon->state.color_id;
 
     u8 isColorStep = step->type == GameSetup_Step_Type_CHOOSE_COLOR;
@@ -812,19 +809,19 @@ static void HandleCharacterInputs(GameSetup_Step *step) {
       // Increment color
       u8 newColor = GetNextColor(charId, charColor, 1);
       StockIcon_SetIcon(step->selectors[0]->icon->stock_icon, charId, newColor);
-      SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+      SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
       if (!buttonsVisible) {
         CSIcon_SetSelectState(step->selectors[0]->icon, CSIcon_Select_State_NotSelected);
-        ResetButtonState(true);  // Show okay button
+        ResetButtonState(true); // Show okay button
       }
     } else if (downInputs & HSD_BUTTON_Y) {
       // Decrement color
       u8 newColor = GetNextColor(charId, charColor, -1);
       StockIcon_SetIcon(step->selectors[0]->icon->stock_icon, charId, newColor);
-      SFX_PlayCommon(CommonSound_NEXT);  // Play "next" sound
+      SFX_PlayCommon(CommonSound_NEXT); // Play "next" sound
       if (!buttonsVisible) {
         CSIcon_SetSelectState(step->selectors[0]->icon, CSIcon_Select_State_NotSelected);
-        ResetButtonState(true);  // Show okay button
+        ResetButtonState(true); // Show okay button
       }
     }
   }
@@ -833,8 +830,8 @@ static void HandleCharacterInputs(GameSetup_Step *step) {
   UpdateHoverDisplays();
 }
 
-static void InputsThink(GOBJ *gobj) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+static void InputsThink(GOBJ* gobj) {
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   if (data->state.is_disconnect) {
     HandleDisconnectInputs();
@@ -843,12 +840,14 @@ static void InputsThink(GOBJ *gobj) {
 
   // Check if we are disconnected from opponent
   data->match_state = ExiSlippi_LoadMatchState(data->match_state);
-  u8 isConnected = data->match_state->mm_state == ExiSlippi_MmState_CONNECTION_SUCCESS;
+  u8 isConnected    = data->match_state->mm_state == ExiSlippi_MmState_CONNECTION_SUCCESS;
   if (!isConnected) {
     // Report disconnect completion
-    ExiSlippi_ReportCompletion_Query *rcq = calloc(sizeof(ExiSlippi_ReportCompletion_Query));
-    rcq->command = ExiSlippi_Command_REPORT_SET_COMPLETE;
+    ExiSlippi_ReportCompletion_Query* rcq = calloc(sizeof(ExiSlippi_ReportCompletion_Query));
+
+    rcq->command  = ExiSlippi_Command_REPORT_SET_COMPLETE;
     rcq->end_mode = 1;
+
     ExiSlippi_Transfer(rcq, sizeof(ExiSlippi_ReportCompletion_Query), ExiSlippi_TransferMode_WRITE);
 
     // This will show the error and wait for user to press a button to return to CSS
@@ -895,16 +894,17 @@ static void InputsThink(GOBJ *gobj) {
 // Drops the connection to the opponent. InputsThink sees the disconnect in the match state and
 // handles it from there
 static void TerminateConnection(void) {
-  ExiSlippi_CleanupConnection_Query *ccq = calloc(sizeof(ExiSlippi_CleanupConnection_Query));
+  ExiSlippi_CleanupConnection_Query* ccq = calloc(sizeof(ExiSlippi_CleanupConnection_Query));
+
   ccq->command = ExiSlippi_Command_CLEANUP_CONNECTION;
   ExiSlippi_Transfer(ccq, sizeof(ExiSlippi_CleanupConnection_Query), ExiSlippi_TransferMode_WRITE);
 }
 
 // Returns whether the stage is one of this step's stages and is still available, meaning it has not
 // been struck, banned or removed by Dave's stupid rule
-static bool IsStageAvailable(const GameSetup_Step *step, int stageId) {
+static bool IsStageAvailable(const GameSetup_Step* step, int stageId) {
   for (int i = 0; i < step->selector_count; i++) {
-    const CSBoxSelector *bs = step->selectors[i];
+    const CSBoxSelector* bs = step->selectors[i];
     if (CSIcon_ConvertMatToStage(bs->icon->state.material) == stageId) {
       return !bs->state.is_disabled;
     }
@@ -916,7 +916,7 @@ static bool IsStageAvailable(const GameSetup_Step *step, int stageId) {
 // The opponent's client could be modified to send selections the rules don't allow, so check them
 // against the same rules this client follows when making them. Must run before the response is
 // copied into the step, the color check compares against the step's original character
-static bool IsOpponentStepLegal(const GameSetup_Step *step, const ExiSlippi_FetchStep_Response *resp) {
+static bool IsOpponentStepLegal(const GameSetup_Step* step, const ExiSlippi_FetchStep_Response* resp) {
   switch (step->type) {
     case GameSetup_Step_Type_REMOVE_STAGE:
     case GameSetup_Step_Type_CHOOSE_STAGE:
@@ -925,12 +925,10 @@ static bool IsOpponentStepLegal(const GameSetup_Step *step, const ExiSlippi_Fetc
           return false;
         }
       }
-
       // Striking the same stage twice would leave an extra stage in the pool
       if (step->required_selection_count > 1 && resp->stage_selections[0] == resp->stage_selections[1]) {
         return false;
       }
-
       return true;
     case GameSetup_Step_Type_CHOOSE_CHAR:
     case GameSetup_Step_Type_CHOOSE_COLOR:
@@ -938,15 +936,12 @@ static bool IsOpponentStepLegal(const GameSetup_Step *step, const ExiSlippi_Fetc
       if (step->type == GameSetup_Step_Type_CHOOSE_COLOR && resp->char_selection != step->char_selection) {
         return false;
       }
-
       if (resp->char_selection >= CKIND_MASTERHAND) {
         return false;
       }
-
       if (resp->char_color_selection >= GetVanilaMaxColors(resp->char_selection)) {
         return false;
       }
-
       return IsColorAllowed(resp->char_selection, resp->char_color_selection, step->player_idx);
     default:
       return false;
@@ -954,7 +949,7 @@ static bool IsOpponentStepLegal(const GameSetup_Step *step, const ExiSlippi_Fetc
 }
 
 static void HandleOpponentStep(void) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // Check if we've timed out waiting for opponent
   if (data->timer_frames > FRAMES_PER_SECOND * (step->timer_seconds + GRACE_SECONDS + WAIT_TIMEOUT_SECONDS)) {
@@ -963,30 +958,30 @@ static void HandleOpponentStep(void) {
     return;
   }
 
-  data->fetch_query->command = ExiSlippi_Command_GP_FETCH_STEP;
+  data->fetch_query->command  = ExiSlippi_Command_GP_FETCH_STEP;
   data->fetch_query->step_idx = data->state.step_idx;
   ExiSlippi_Transfer(data->fetch_query, sizeof(ExiSlippi_FetchStep_Query), ExiSlippi_TransferMode_WRITE);
   ExiSlippi_Transfer(data->fetch_resp, sizeof(ExiSlippi_FetchStep_Response), ExiSlippi_TransferMode_READ);
 
   // If no response is found, do nothing
-  if (!data->fetch_resp->is_found) {
-    return;
-  }
+  if (!data->fetch_resp->is_found) return;
 
   // A skip (local testing only) carries no selections, the step gets filled in as if it timed out
   u8 is_skip = data->fetch_resp->is_skip;
 
   // End the set if the opponent made a selection the rules don't allow
   if (!is_skip && !IsOpponentStepLegal(step, data->fetch_resp)) {
-    // OSReport("GameSetup: illegal opponent selection on step %d (type %d, char %d, color %d, stages %d %d), disconnecting\n",
-    //          data->state.step_idx, step->type, data->fetch_resp->char_selection, data->fetch_resp->char_color_selection,
-    //          data->fetch_resp->stage_selections[0], data->fetch_resp->stage_selections[1]);
+    // OSReport("GameSetup: illegal opponent selection on step %d (type %d, char %d, color %d, stages %d %d),
+    // disconnecting\n",
+    //          data->state.step_idx, step->type, data->fetch_resp->char_selection,
+    //          data->fetch_resp->char_color_selection, data->fetch_resp->stage_selections[0],
+    //          data->fetch_resp->stage_selections[1]);
     TerminateConnection();
     return;
   }
 
   // If we receive a response from opponent, populate the step values
-  step->char_selection = data->fetch_resp->char_selection;
+  step->char_selection       = data->fetch_resp->char_selection;
   step->char_color_selection = data->fetch_resp->char_color_selection;
   memcpy(step->stage_selections, data->fetch_resp->stage_selections, 2);
 
@@ -1001,21 +996,22 @@ static void HandleOpponentStep(void) {
 
 static void CompleteCurrentStep(int committed_count) {
   // Get and complete current step
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
-  step->state = GameSetup_Step_State_COMPLETE;
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
+  step->state          = GameSetup_Step_State_COMPLETE;
 
   int commit_index = committed_count;
 
   u8 isStageStep = step->type == GameSetup_Step_Type_CHOOSE_STAGE || step->type == GameSetup_Step_Type_REMOVE_STAGE;
-  u8 isCharStep = step->type == GameSetup_Step_Type_CHOOSE_CHAR || step->type == GameSetup_Step_Type_CHOOSE_COLOR;
+  u8 isCharStep  = step->type == GameSetup_Step_Type_CHOOSE_CHAR || step->type == GameSetup_Step_Type_CHOOSE_COLOR;
   if (isStageStep) {
     // Commit selections to selected values
     for (int i = 0; i < step->selector_count; i++) {
-      CSBoxSelector *bs = step->selectors[i];
+      CSBoxSelector* bs = step->selectors[i];
 
       // If this selector is selected, indicate that stage as the one selected
       if (bs->state.is_selected) {
         int stageId = CSIcon_ConvertMatToStage(bs->icon->state.material);
+
         step->stage_selections[commit_index] = stageId;
         commit_index++;
       }
@@ -1026,14 +1022,15 @@ static void CompleteCurrentStep(int committed_count) {
     // of two strikes could strike the same stage twice
     for (int i = 0; i < step->selector_count; i++) {
       if (commit_index >= step->required_selection_count) {
-        break;  // If enough selections have been made, exit loop
+        break; // If enough selections have been made, exit loop
       }
 
-      CSBoxSelector *bs = step->selectors[i];
+      CSBoxSelector* bs = step->selectors[i];
 
       // If this stage is still available, use it
       if (!bs->state.is_disabled && !bs->state.is_selected) {
         int stageId = CSIcon_ConvertMatToStage(bs->icon->state.material);
+
         step->stage_selections[commit_index] = stageId;
         commit_index++;
       }
@@ -1042,13 +1039,13 @@ static void CompleteCurrentStep(int committed_count) {
     // Default color and char to what was selected last game in case of a timeout with no selection.
     // We don't need to worry about that color not being allowed because the opponent shouldn't
     // be allowed to take it
-    const u8 playerIdx = step->player_idx;
-    const GameInfoSelection previous = GetGameInfoSelection(data->match_state, playerIdx);
-    int charId = previous.charId;
-    int charColorId = previous.colorId;
+    const u8 playerIdx           = step->player_idx;
+    const GameInfoSelection prev = GetGameInfoSelection(data->match_state, playerIdx);
+    int charId                   = prev.charId;
+    int charColorId              = prev.colorId;
 
     if (step->selectors[0]->icon->state.material != CSIcon_Material_Question) {
-      charId = CSIcon_ConvertMatToChar(step->selectors[0]->icon->state.material);
+      charId      = CSIcon_ConvertMatToChar(step->selectors[0]->icon->state.material);
       charColorId = step->selectors[0]->icon->stock_icon->state.color_id;
     }
 
@@ -1056,15 +1053,15 @@ static void CompleteCurrentStep(int committed_count) {
       charColorId = GetNextColor(charId, charColorId, 1);
     }
 
-    step->char_selection = charId;
+    step->char_selection       = charId;
     step->char_color_selection = charColorId;
   }
 
   // If the current player is in control of this step, send a message to opponent
   if (step->player_idx == data->match_state->local_player_idx) {
-    data->complete_query->command = ExiSlippi_Command_GP_COMPLETE_STEP;
-    data->complete_query->step_idx = data->state.step_idx;
-    data->complete_query->char_selection = step->char_selection;
+    data->complete_query->command              = ExiSlippi_Command_GP_COMPLETE_STEP;
+    data->complete_query->step_idx             = data->state.step_idx;
+    data->complete_query->char_selection       = step->char_selection;
     data->complete_query->char_color_selection = step->char_color_selection;
     memcpy(data->complete_query->stage_selections, step->stage_selections, 2);
     ExiSlippi_Transfer(data->complete_query, sizeof(ExiSlippi_CompleteStep_Query), ExiSlippi_TransferMode_WRITE);
@@ -1075,7 +1072,7 @@ static void CompleteCurrentStep(int committed_count) {
 
   // Hide current selectors, the correct selectors will be made visible in Prepare function
   for (int i = 0; i < step->selector_count; i++) {
-    CSBoxSelector *bs = step->selectors[i];
+    CSBoxSelector* bs = step->selectors[i];
     CSBoxSelector_SetVisibility(bs, false);
   }
 
@@ -1093,23 +1090,23 @@ static void CompleteCurrentStep(int committed_count) {
 }
 
 static void CompleteGamePrep(void) {
-  ExiSlippi_OverwriteSelections_Query *osq = calloc(sizeof(ExiSlippi_OverwriteSelections_Query));
+  ExiSlippi_OverwriteSelections_Query* osq = calloc(sizeof(ExiSlippi_OverwriteSelections_Query));
 
   // Init empty stages array to populate with stage ids
   int stages[STRIKE_STAGE_SELECTOR_COUNT] = {0};
 
   // Iterate through stage_strike_selectors and convert the mats to stage ids into new array
   for (int i = 0; i < STRIKE_STAGE_SELECTOR_COUNT; i++) {
-    CSBoxSelector *selector = data->stage_strike_selectors[i];
-    stages[i] = CSIcon_ConvertMatToStage(selector->icon->state.material);
+    CSBoxSelector* selector = data->stage_strike_selectors[i];
+    stages[i]               = CSIcon_ConvertMatToStage(selector->icon->state.material);
   }
 
-  u8 localCharId = 0;
+  u8 localCharId    = 0;
   u8 localCharColor = 0;
 
   // Handle stage striking. Remove stages that were struck by setting them to -1
   for (int i = 0; i < data->step_count; i++) {
-    GameSetup_Step *step = &data->steps[i];
+    GameSetup_Step* step = &data->steps[i];
     if (step->type != GameSetup_Step_Type_REMOVE_STAGE) {
       continue;
     }
@@ -1118,9 +1115,9 @@ static void CompleteGamePrep(void) {
     // while tracking the last one remaining
     for (int j = 0; j < STRIKE_STAGE_SELECTOR_COUNT; j++) {
       if (step->stage_selections[0] == stages[j]) {
-        stages[j] = -1;  // If first selection, remove stage
+        stages[j] = -1; // If first selection, remove stage
       } else if (step->required_selection_count > 1 && step->stage_selections[1] == stages[j]) {
-        stages[j] = -1;  // If second selection, remove stage
+        stages[j] = -1; // If second selection, remove stage
       } else if (stages[j] >= 0) {
         osq->stage_id = (u16)stages[j];
       }
@@ -1129,7 +1126,7 @@ static void CompleteGamePrep(void) {
 
   // Handle stage selection
   for (int i = 0; i < data->step_count; i++) {
-    GameSetup_Step *step = &data->steps[i];
+    GameSetup_Step* step = &data->steps[i];
     if (step->type == GameSetup_Step_Type_CHOOSE_STAGE) {
       osq->stage_id = step->stage_selections[0];
       break;
@@ -1137,19 +1134,19 @@ static void CompleteGamePrep(void) {
   }
 
   for (int i = 0; i < data->step_count; i++) {
-    GameSetup_Step *step = &data->steps[i];
-    u8 isCharStep = step->type == GameSetup_Step_Type_CHOOSE_CHAR || step->type == GameSetup_Step_Type_CHOOSE_COLOR;
+    GameSetup_Step* step = &data->steps[i];
+    u8 isCharStep        = step->type == GameSetup_Step_Type_CHOOSE_CHAR || step->type == GameSetup_Step_Type_CHOOSE_COLOR;
     if (!isCharStep) {
       continue;
     }
 
     if (step->player_idx == data->match_state->local_player_idx) {
-      localCharId = step->char_selection;
+      localCharId    = step->char_selection;
       localCharColor = step->char_color_selection;
     }
 
-    osq->chars[step->player_idx].is_set = true;
-    osq->chars[step->player_idx].char_id = step->char_selection;
+    osq->chars[step->player_idx].is_set        = true;
+    osq->chars[step->player_idx].char_id       = step->char_selection;
     osq->chars[step->player_idx].char_color_id = step->char_color_selection;
   }
 
@@ -1169,24 +1166,26 @@ static void CompleteGamePrep(void) {
 }
 
 static void SetMatchSelections(u8 char_id, u8 char_color, u8 char_option, u16 stage_id, u8 stage_option) {
-  ExiSlippi_SetSelections_Query *ssq = calloc(sizeof(ExiSlippi_SetSelections_Query));
-  ssq->command = ExiSlippi_Command_SET_MATCH_SELECTIONS;
-  ssq->team_id = 0;
-  ssq->char_id = char_id;
+  ExiSlippi_SetSelections_Query* ssq = calloc(sizeof(ExiSlippi_SetSelections_Query));
+
+  ssq->command       = ExiSlippi_Command_SET_MATCH_SELECTIONS;
+  ssq->team_id       = 0;
+  ssq->char_id       = char_id;
   ssq->char_color_id = char_color;
-  ssq->char_option = char_option;
-  ssq->stage_id = stage_id;
-  ssq->stage_option = stage_option;
-  ssq->online_mode = 0;  // Ranked. Doesn't actually do anything in Dolphin atm
+  ssq->char_option   = char_option;
+  ssq->stage_id      = stage_id;
+  ssq->stage_option  = stage_option;
+  ssq->online_mode   = 0; // Ranked. Doesn't actually do anything in Dolphin atm
+
   ExiSlippi_Transfer(ssq, sizeof(ExiSlippi_SetSelections_Query), ExiSlippi_TransferMode_WRITE);
 }
 
-static void PrepareStageStep(GameSetup_Step *step) {
+static void PrepareStageStep(GameSetup_Step* step) {
   // Disable stages that cannot be selected and move selector index
   // Pokemon is the last stage, make array large enough to fit a bool for all of them
   u8 shouldDisableMat[CSIcon_LAST_STAGE_MAT_IDX + 1] = {false};
   for (int i = 0; i < data->step_count; i++) {
-    GameSetup_Step *s = &data->steps[i];
+    GameSetup_Step* s = &data->steps[i];
     if (s->state != GameSetup_Step_State_COMPLETE) {
       // If we reach a step that is not complete, stop looking for disabled mats
       break;
@@ -1199,6 +1198,7 @@ static void PrepareStageStep(GameSetup_Step *step) {
     // This is a remove stage step, grab the result and mark those stages as removed
     for (int j = 0; j < s->required_selection_count; j++) {
       u8 matIdx = CSIcon_ConvertStageToMat(s->stage_selections[j]);
+
       shouldDisableMat[matIdx] = true;
     }
   }
@@ -1207,13 +1207,14 @@ static void PrepareStageStep(GameSetup_Step *step) {
   // lost the last game) is greater than 0 (they have won a game)
   if (data->scene_data->score_by_player[!data->scene_data->prev_winner] > 0) {
     u16 dsrStageId = data->scene_data->last_stage_win_by_player[!data->scene_data->prev_winner];
-    u8 matIdx = CSIcon_ConvertStageToMat(dsrStageId);
+    u8 matIdx      = CSIcon_ConvertStageToMat(dsrStageId);
+
     shouldDisableMat[matIdx] = true;
   }
 
   // Go through selectors and mark the proper state
   for (int i = 0; i < step->selector_count; i++) {
-    CSBoxSelector *csbs = step->selectors[i];
+    CSBoxSelector* csbs = step->selectors[i];
 
     CSBoxSelector_Select_State newSelectState = CSBoxSelector_Select_State_NotSelected;
     if (shouldDisableMat[csbs->icon->state.material]) {
@@ -1237,7 +1238,7 @@ static void PrepareStageStep(GameSetup_Step *step) {
   ResetButtonState(false);
 }
 
-static void PrepareCharacterStep(GameSetup_Step *step) {
+static void PrepareCharacterStep(GameSetup_Step* step) {
   // We don't use the selector on char steps
   data->state.selector_idx = -1;
 
@@ -1247,6 +1248,7 @@ static void PrepareCharacterStep(GameSetup_Step *step) {
     ResetButtonState(buttons_visible);
   } else if (step->type == GameSetup_Step_Type_CHOOSE_COLOR) {
     u8 isController = step->player_idx == data->match_state->local_player_idx;
+
     CSIcon_Select_State csiState = isController ? CSIcon_Select_State_Hover : CSIcon_Select_State_NotSelected;
     CSIcon_SetSelectState(step->selectors[0]->icon, csiState);
 
@@ -1264,7 +1266,7 @@ static void PrepareCurrentStep(void) {
     return;
   }
 
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // Activate step if it hasn't been (should only be on last step if already completed)
   if (step->state == GameSetup_Step_State_PENDING) {
@@ -1280,14 +1282,15 @@ static void PrepareCurrentStep(void) {
 
   // Show current selectors
   for (int i = 0; i < step->selector_count; i++) {
-    CSBoxSelector *bs = step->selectors[i];
+    CSBoxSelector* bs = step->selectors[i];
     CSBoxSelector_SetVisibility(bs, true);
   }
 
   // Animate the correct turn indicator
   if (!data->state.is_complete) {
     u8 is_control = step->player_idx == data->match_state->local_player_idx;
-    TurnIndicator_DisplayState active_ds = is_control ? TurnIndicator_DisplayState_ANIM_YEL : TurnIndicator_DisplayState_ANIM_GRAY;
+    TurnIndicator_DisplayState active_ds =
+        is_control ? TurnIndicator_DisplayState_ANIM_YEL : TurnIndicator_DisplayState_ANIM_GRAY;
     TurnIndicator_SetDisplayState(data->turn_indicators[step->player_idx], active_ds);
     TurnIndicator_SetDisplayState(data->turn_indicators[!step->player_idx], TurnIndicator_DisplayState_STATIC);
   } else {
@@ -1308,19 +1311,17 @@ static void PrepareCurrentStep(void) {
 }
 
 static void UpdateTimeline(void) {
-  float xPos = -26;
-  float yPos = -17.5;
-
-  float gap = 10;
+  float xPos       = -26;
+  float yPos       = -17.5;
+  float gap        = 10;
   float double_inc = 2.6;
-
-  float labelX = 6;
-  float labelY = 0.6;
-  float labelGapY = 3.2;  // Distance above the icon
+  float labelX     = 6;
+  float labelY     = 0.6;
+  float labelGapY  = 3.2; // Distance above the icon
 
   // Iterate through all the steps
   for (int i = 0; i < data->step_count; i++) {
-    GameSetup_Step *step = &data->steps[i];
+    GameSetup_Step* step = &data->steps[i];
 
     // Set position of icons
     float double_ofst = 0;
@@ -1333,15 +1334,15 @@ static void UpdateTimeline(void) {
       CSIcon_SetPos(step->display_icons[0], (Vec3){xPos, yPos, 0});
     }
 
-    CSIcon_Select_State icon_ss = CSIcon_Select_State_NotSelected;
+    CSIcon_Select_State icon_ss    = CSIcon_Select_State_NotSelected;
     RightArrow_Display_State ra_ss = RightArrow_Display_State_NORMAL;
 
     if (i > data->state.step_idx) {
       icon_ss = CSIcon_Select_State_Disabled;
-      ra_ss = RightArrow_Display_State_DIM;
+      ra_ss   = RightArrow_Display_State_DIM;
     } else if (step->state == GameSetup_Step_State_ACTIVE) {
       icon_ss = CSIcon_Select_State_Blink;
-      ra_ss = RightArrow_Display_State_BLINK;
+      ra_ss   = RightArrow_Display_State_BLINK;
     }
 
     for (int j = 0; j < step->required_selection_count; j++) {
@@ -1385,9 +1386,9 @@ static void UpdateTimeline(void) {
 
 static void ShowDisconnectedMessage(void) {
   data->state.is_disconnect = true;
-  data->disconnect_frames = 0;
+  data->disconnect_frames   = 0;
 
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // Mark no selection
   data->state.selector_idx = -1;
@@ -1398,7 +1399,7 @@ static void ShowDisconnectedMessage(void) {
 
   // Hide current selectors
   for (int i = 0; i < step->selector_count; i++) {
-    CSBoxSelector *bs = step->selectors[i];
+    CSBoxSelector* bs = step->selectors[i];
     CSBoxSelector_SetVisibility(bs, false);
   }
 
@@ -1420,7 +1421,7 @@ static void ShowDisconnectedMessage(void) {
 }
 
 static void UpdateHoverDisplays(void) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // Update selector position
   for (int i = 0; i < step->selector_count; i++) {
@@ -1436,9 +1437,9 @@ static void UpdateHoverDisplays(void) {
 }
 
 static bool UpdateTimer(void) {
-  const GameSetup_Step *step = &data->steps[data->state.step_idx];
+  const GameSetup_Step* step = &data->steps[data->state.step_idx];
 
-  int seconds_elapsed = data->timer_frames / FRAMES_PER_SECOND;
+  int seconds_elapsed   = data->timer_frames / FRAMES_PER_SECOND;
   int seconds_remaining = step->timer_seconds - seconds_elapsed;
   if (seconds_remaining < 0) {
     seconds_remaining = 0;
@@ -1476,7 +1477,7 @@ static bool UpdateTimer(void) {
 }
 
 static void ModifySelectorIndex(int change) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // Iterate through and try to find an available selector
   int iter_count = 0;
@@ -1509,8 +1510,8 @@ static void ResetSelectorIndex(void) {
   ModifySelectorIndex(1);
 }
 
-static void OnCharSelectionComplete(CharPickerDialog *cpd, bool is_selection) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+static void OnCharSelectionComplete(CharPickerDialog* cpd, bool is_selection) {
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
   // Copy selections from dialog to selector
   if (is_selection) {
@@ -1524,11 +1525,11 @@ static void OnCharSelectionComplete(CharPickerDialog *cpd, bool is_selection) {
 }
 
 static u8 GetNextColor(u8 charId, u8 colorId, int incr) {
-  GameSetup_Step *step = &data->steps[data->state.step_idx];
+  GameSetup_Step* step = &data->steps[data->state.step_idx];
 
-  int newCol = colorId + incr;
-
+  int newCol   = colorId + incr;
   int maxColor = GetVanilaMaxColors(charId);
+
   newCol = newCol % maxColor;
   if (newCol < 0) {
     newCol += maxColor;
@@ -1545,8 +1546,8 @@ static u8 GetNextColor(u8 charId, u8 colorId, int incr) {
 
 static u8 GetVanilaMaxColors(u8 charId) {
   // Returns the maximum number of colors for a character in vanilla Melee. We do this because since we display icons
-  // for a selected color on the opponent's side, we have to show a color they actually have. Additionally giving one side
-  // more colors sort of messes up the "force only one player per color" rule
+  // for a selected color on the opponent's side, we have to show a color they actually have. Additionally giving one
+  // side more colors sort of messes up the "force only one player per color" rule
   switch (charId) {
     case CKIND_FALCON:
     case CKIND_KIRBY:
@@ -1578,22 +1579,22 @@ static u8 GetVanilaMaxColors(u8 charId) {
     case CKIND_PICHU:
       return 4;
     default:
-      return 1;  // All other characters have only one color
+      return 1; // All other characters have only one color
   }
 }
 
 static bool IsColorAllowed(u8 charId, u8 colorId, u8 playerIdx) {
   // Check persistent color ban (in the case the same color was picked in double blind)
   const bool colorBanActive = data->scene_data->color_ban_active;
-  u8 bannedColorChar = data->scene_data->color_ban_char;
-  u8 bannedColorId = data->scene_data->color_ban_color;
+  u8 bannedColorChar        = data->scene_data->color_ban_char;
+  u8 bannedColorId          = data->scene_data->color_ban_color;
   if (colorBanActive && IsMatchingSelection(charId, colorId, bannedColorChar, bannedColorId)) {
     return false;
   }
 
   // Check to make sure the current player is not picking a color picked by the opponent
   for (int i = 0; i < data->step_count; i++) {
-    const GameSetup_Step *s = &data->steps[i];
+    const GameSetup_Step* s = &data->steps[i];
 
     if (s->player_idx == playerIdx) {
       continue;

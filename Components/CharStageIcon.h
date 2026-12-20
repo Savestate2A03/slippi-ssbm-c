@@ -1,11 +1,10 @@
 #ifndef CHAR_STAGE_ICON_H
 #define CHAR_STAGE_ICON_H
 
-#include "../Files.h"
 #include <mex.h>
-#include "StockIcon.h"
 
-// How to style code: https://stackoverflow.com/a/50489812/1249024
+#include "../Files.h"
+#include "StockIcon.h"
 
 typedef enum CSIcon_Material {
   CSIcon_Material_Empty,
@@ -41,7 +40,7 @@ typedef enum CSIcon_Material {
   CSIcon_Material_Doc,
   CSIcon_Material_Roy,
   CSIcon_Material_Pichu,
-  CSIcon_Material_Ganon,
+  CSIcon_Material_Ganon
 } CSIcon_Material;
 
 #define CSIcon_LAST_STAGE_MAT_IDX CSIcon_Material_Pokemon
@@ -50,7 +49,7 @@ typedef enum CSIcon_Select_State {
   CSIcon_Select_State_NotSelected,
   CSIcon_Select_State_Hover,
   CSIcon_Select_State_Disabled,
-  CSIcon_Select_State_Blink,
+  CSIcon_Select_State_Blink
 } CSIcon_Select_State;
 
 typedef struct CSIcon_State {
@@ -61,26 +60,26 @@ typedef struct CSIcon_State {
 } CSIcon_State;
 
 typedef struct CSIcon {
-  GOBJ *gobj;
-  JOBJ *root_jobj;
-  JOBJSet *jobj_set;
-  JOBJ *stock_bg_jobj;
-  StockIcon *stock_icon;
+  GOBJ* gobj;
+  JOBJ* root_jobj;
+  JOBJSet* jobj_set;
+  JOBJ* stock_bg_jobj;
+  StockIcon* stock_icon;
   CSIcon_State state;
 } CSIcon;
 
-CSIcon *CSIcon_Init(GUI_GameSetup *gui);
-void CSIcon_Free(CSIcon *icon);
+CSIcon* CSIcon_Init(GUI_GameSetup* gui);
+void CSIcon_Free(CSIcon* icon);
 
-void CSIcon_SetMaterial(CSIcon *icon, CSIcon_Material matIdx);
+void CSIcon_SetMaterial(CSIcon* icon, CSIcon_Material matIdx);
 CSIcon_Material CSIcon_ConvertCharToMat(int charId);
 int CSIcon_ConvertMatToChar(CSIcon_Material mat);
 CSIcon_Material CSIcon_ConvertStageToMat(int stageId);
 int CSIcon_ConvertMatToStage(CSIcon_Material mat);
 
-void CSIcon_SetPos(CSIcon *icon, Vec3 p);
-void CSIcon_SetSelectState(CSIcon *icon, CSIcon_Select_State state);
-void CSIcon_SetVisibility(CSIcon *icon, u8 is_visible);
-void CSIcon_SetStockIconVisibility(CSIcon *icon, u8 is_visible);
+void CSIcon_SetPos(CSIcon* icon, Vec3 p);
+void CSIcon_SetSelectState(CSIcon* icon, CSIcon_Select_State state);
+void CSIcon_SetVisibility(CSIcon* icon, u8 is_visible);
+void CSIcon_SetStockIconVisibility(CSIcon* icon, u8 is_visible);
 
 #endif

@@ -1,14 +1,13 @@
 #ifndef MEX_H_STAGE
 #define MEX_H_STAGE
 
-enum GrExternal
-{
-    GRKINDEXT_IZUMI = 2,
-    GRKINDEXT_PSTAD = 3,
-    GRKINDEXT_STORY = 8,
-    GRKINDEXT_OLDPU = 28,
-    GRKINDEXT_BATTLE = 31,
-    GRKINDEXT_FD = 32,
+enum GrExternal {
+  GRKINDEXT_IZUMI  = 2,
+  GRKINDEXT_PSTAD  = 3,
+  GRKINDEXT_STORY  = 8,
+  GRKINDEXT_OLDPU  = 28,
+  GRKINDEXT_BATTLE = 31,
+  GRKINDEXT_FD     = 32
 };
 
 #endif

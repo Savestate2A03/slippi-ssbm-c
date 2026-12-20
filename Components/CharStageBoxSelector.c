@@ -1,29 +1,30 @@
 #include "CharStageBoxSelector.h"
 
-#include "../Files.h"
 #include <mex.h>
 
-static void _SetHover(CSBoxSelector *bs, u8 is_hover) {
+#include "../Files.h"
+
+static void _SetHover(CSBoxSelector* bs, u8 is_hover) {
   if (!bs->state.is_visible) {
     bs->state.is_hover = is_hover;
     return;
   }
 
-  JOBJ *jobj = bs->root_jobj->child;
+  JOBJ* jobj = bs->root_jobj->child;
 
   if (is_hover) {
-    jobj->flags = jobj->flags & ~JOBJ_HIDDEN;  // Clear hidden flag
+    jobj->flags = jobj->flags & ~JOBJ_HIDDEN; // Clear hidden flag
 
     // Reset animation to start in the same place
     JOBJ_ReqAnimAll(bs->root_jobj, 0);
   } else {
-    jobj->flags = jobj->flags | JOBJ_HIDDEN;  // Set hidden flag
+    jobj->flags = jobj->flags | JOBJ_HIDDEN; // Set hidden flag
   }
 
   bs->state.is_hover = is_hover;
 }
 
-static void _SetSelectState(CSBoxSelector *bs, CSBoxSelector_Select_State state) {
+static void _SetSelectState(CSBoxSelector* bs, CSBoxSelector_Select_State state) {
   if (!bs->state.is_visible) {
     bs->state.select_state = state;
     return;
@@ -33,32 +34,30 @@ static void _SetSelectState(CSBoxSelector *bs, CSBoxSelector_Select_State state)
   CSIcon_Select_State icon_ss = CSIcon_Select_State_NotSelected;
 
   // Reset state on all state JOBJs
-  bs->x_jobj->flags |= JOBJ_HIDDEN;                      // Hide X
-  bs->check_jobj->flags |= JOBJ_HIDDEN;                  // Hide check
-  bs->root_jobj->child->sibling->flags &= ~JOBJ_HIDDEN;  // Show border
+  bs->x_jobj->flags |= JOBJ_HIDDEN;                     // Hide X
+  bs->check_jobj->flags |= JOBJ_HIDDEN;                 // Hide check
+  bs->root_jobj->child->sibling->flags &= ~JOBJ_HIDDEN; // Show border
 
   // Show X for the X states
   if (state == CSBoxSelector_Select_State_Selected_X) {
     bs->x_jobj->flags &= ~JOBJ_HIDDEN;
     JOBJ_ReqAnimAll(bs->x_jobj, 0);
-    bs->x_jobj->dobj->mobj->mat->diffuse = (GXColor){0xFF, 0x0, 0x0, 0xFF};
+    bs->x_jobj->dobj->mobj->mat->diffuse = (GXColor){0xff, 0x0, 0x0, 0xff};
   } else if (state == CSBoxSelector_Select_State_Disabled_X) {
     bs->x_jobj->flags &= ~JOBJ_HIDDEN;
     JOBJ_ReqAnimAll(bs->x_jobj, 4);
-    bs->x_jobj->dobj->mobj->mat->diffuse = (GXColor){0x87, 0x87, 0x87, 0xFF};
+    bs->x_jobj->dobj->mobj->mat->diffuse = (GXColor){0x87, 0x87, 0x87, 0xff};
   } else if (state == CSBoxSelector_Select_State_Selected) {
-    bs->check_jobj->flags &= ~JOBJ_HIDDEN;  // Show check
-    JOBJ_ReqAnimAll(bs->check_jobj, 0);     // Run animation
+    bs->check_jobj->flags &= ~JOBJ_HIDDEN; // Show check
+    JOBJ_ReqAnimAll(bs->check_jobj, 0);    // Run animation
   }
 
-  bs->state.is_selected = state == CSBoxSelector_Select_State_Selected ||
-                          state == CSBoxSelector_Select_State_Selected_X;
-  bs->state.is_disabled = state == CSBoxSelector_Select_State_Disabled ||
-                          state == CSBoxSelector_Select_State_Disabled_X;
+  bs->state.is_selected = state == CSBoxSelector_Select_State_Selected || state == CSBoxSelector_Select_State_Selected_X;
+  bs->state.is_disabled = state == CSBoxSelector_Select_State_Disabled || state == CSBoxSelector_Select_State_Disabled_X;
 
   // If disabled, hide border and set transparency
   if (bs->state.is_disabled) {
-    bs->root_jobj->child->sibling->flags |= JOBJ_HIDDEN;  // Hide border
+    bs->root_jobj->child->sibling->flags |= JOBJ_HIDDEN; // Hide border
     icon_ss = CSIcon_Select_State_Disabled;
   }
   CSIcon_SetSelectState(bs->icon, icon_ss);
@@ -67,28 +66,28 @@ static void _SetSelectState(CSBoxSelector *bs, CSBoxSelector_Select_State state)
   bs->state.select_state = state;
 }
 
-static void _SetVisibility(CSBoxSelector *bs, u8 is_visible) {
+static void _SetVisibility(CSBoxSelector* bs, u8 is_visible) {
   // TODO: Would be really nice if we could just hide the root jobj, but this doesn't seem to do
   // TODO: anything. I also tried moving the root jobj but that also doesn't seem to do anything
 
   // Make all children of root jobj invisible
-  JOBJ *jobj = bs->root_jobj->child;
+  JOBJ* jobj = bs->root_jobj->child;
   while (jobj) {
     if (is_visible) {
-      jobj->flags &= ~JOBJ_HIDDEN;  // Show
+      jobj->flags &= ~JOBJ_HIDDEN; // Show
     } else {
-      jobj->flags |= JOBJ_HIDDEN;  // Hide
+      jobj->flags |= JOBJ_HIDDEN; // Hide
     }
 
     jobj = jobj->sibling;
   }
 
   if (is_visible) {
-    bs->x_jobj->flags &= ~JOBJ_HIDDEN;      // Show
-    bs->check_jobj->flags &= ~JOBJ_HIDDEN;  // Show
+    bs->x_jobj->flags &= ~JOBJ_HIDDEN;     // Show
+    bs->check_jobj->flags &= ~JOBJ_HIDDEN; // Show
   } else {
-    bs->x_jobj->flags |= JOBJ_HIDDEN;      // Hide
-    bs->check_jobj->flags |= JOBJ_HIDDEN;  // Hide
+    bs->x_jobj->flags |= JOBJ_HIDDEN;     // Hide
+    bs->check_jobj->flags |= JOBJ_HIDDEN; // Hide
   }
 
   CSIcon_SetVisibility(bs->icon, is_visible);
@@ -101,26 +100,26 @@ static void _SetVisibility(CSBoxSelector *bs, u8 is_visible) {
 }
 
 // Public functions
-CSBoxSelector *CSBoxSelector_Init(GUI_GameSetup *gui) {
-  CSBoxSelector *csbs = calloc(sizeof(CSBoxSelector));
+CSBoxSelector* CSBoxSelector_Init(GUI_GameSetup* gui) {
+  CSBoxSelector* csbs = calloc(sizeof(CSBoxSelector));
 
   // Init box selector jobj
-  JOBJSet *set = gui->jobjs[GUI_GameSetup_JOBJ_CSBoxSelector];
-  csbs->gobj = JOBJ_LoadSet(0, set, 0, 0, 3, 1, 1, GObj_Anim);
+  JOBJSet* set    = gui->jobjs[GUI_GameSetup_JOBJ_CSBoxSelector];
+  csbs->gobj      = JOBJ_LoadSet(0, set, 0, 0, 3, 1, 1, GObj_Anim);
   csbs->root_jobj = csbs->gobj->hsd_object;
 
   // Init icon
   csbs->icon = CSIcon_Init(gui);
 
   // Init X strike selected state
-  JOBJSet *x_set = gui->jobjs[GUI_GameSetup_JOBJ_X];
-  csbs->x_gobj = JOBJ_LoadSet(0, x_set, 0, 0, 3, 1, 1, GObj_Anim);
-  csbs->x_jobj = csbs->x_gobj->hsd_object;
+  JOBJSet* x_set = gui->jobjs[GUI_GameSetup_JOBJ_X];
+  csbs->x_gobj   = JOBJ_LoadSet(0, x_set, 0, 0, 3, 1, 1, GObj_Anim);
+  csbs->x_jobj   = csbs->x_gobj->hsd_object;
 
   // Init check for selected state
-  JOBJSet *check_set = gui->jobjs[GUI_GameSetup_JOBJ_Check];
-  csbs->check_gobj = JOBJ_LoadSet(0, check_set, 0, 0, 3, 1, 1, GObj_Anim);
-  csbs->check_jobj = csbs->check_gobj->hsd_object;
+  JOBJSet* check_set = gui->jobjs[GUI_GameSetup_JOBJ_Check];
+  csbs->check_gobj   = JOBJ_LoadSet(0, check_set, 0, 0, 3, 1, 1, GObj_Anim);
+  csbs->check_jobj   = csbs->check_gobj->hsd_object;
 
   // Attach positions of dependent JOBJs
   JOBJ_AttachPosition(csbs->icon->root_jobj, csbs->root_jobj);
@@ -135,34 +134,28 @@ CSBoxSelector *CSBoxSelector_Init(GUI_GameSetup *gui) {
   return csbs;
 }
 
-void CSBoxSelector_Free(CSBoxSelector *bs) {
+void CSBoxSelector_Free(CSBoxSelector* bs) {
   // Not implemented because we only initialize a very limited amount of these
 }
 
-void CSBoxSelector_SetHover(CSBoxSelector *bs, u8 is_hover) {
-  if (is_hover == bs->state.is_hover) {
-    return;
-  }
+void CSBoxSelector_SetHover(CSBoxSelector* bs, u8 is_hover) {
+  if (is_hover == bs->state.is_hover) return;
 
   _SetHover(bs, is_hover);
 }
 
-void CSBoxSelector_SetPos(CSBoxSelector *bs, Vec3 p) {
+void CSBoxSelector_SetPos(CSBoxSelector* bs, Vec3 p) {
   bs->root_jobj->trans = p;
 }
 
-void CSBoxSelector_SetSelectState(CSBoxSelector *bs, CSBoxSelector_Select_State state) {
-  if (state == bs->state.select_state) {
-    return;
-  }
+void CSBoxSelector_SetSelectState(CSBoxSelector* bs, CSBoxSelector_Select_State state) {
+  if (state == bs->state.select_state) return;
 
   _SetSelectState(bs, state);
 }
 
-void CSBoxSelector_SetVisibility(CSBoxSelector *bs, u8 is_visible) {
-  if (is_visible == bs->state.is_visible) {
-    return;
-  }
+void CSBoxSelector_SetVisibility(CSBoxSelector* bs, u8 is_visible) {
+  if (is_visible == bs->state.is_visible) return;
 
   _SetVisibility(bs, is_visible);
 }

@@ -8,11 +8,11 @@
 // on compiled devkitPro system library objects.
 
 float copysignf(float x, float y) {
-    u32 ux, uy;
-    memcpy(&ux, &x, sizeof(ux));
-    memcpy(&uy, &y, sizeof(uy));
-    ux = (ux & 0x7FFFFFFFU) | (uy & 0x80000000U);
-    float result;
-    memcpy(&result, &ux, sizeof(result));
-    return result;
+  u32 ux, uy;
+  memcpy(&ux, &x, sizeof(ux));
+  memcpy(&uy, &y, sizeof(uy));
+  ux = (ux & 0x7fffffffU) | (uy & 0x80000000U);
+  float result;
+  memcpy(&result, &ux, sizeof(result));
+  return result;
 }

@@ -3,8 +3,8 @@
 
 #include "Main.h"
 
-#include "../../Slippi.h"
 #include "../../Core/Notifications/Notifications.h"
+#include "../../Slippi.h"
 #include "Chat/Chat.h"
 #include "RankInfo/RankInfo.h"
 #include "SheikSelector.h"

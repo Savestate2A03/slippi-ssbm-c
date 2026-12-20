@@ -33,52 +33,54 @@ static void UpdateRankChangeAnim(void);
 static void UpdateRatingChange(RankTransition ranks);
 
 /* static const variables */
-static const float LOW_RATING_THRESHOLD = 10.f;
-static const float MED_RATING_THRESHOLD = 20.f;
-static const u8 PLACEMENT_THRESHOLD = 5;
-static const uint LOADER_UPDATE_FRAMES = 15;
+static const float LOW_RATING_THRESHOLD  = 10.f;
+static const float MED_RATING_THRESHOLD  = 20.f;
+static const u8 PLACEMENT_THRESHOLD      = 5;
+static const uint LOADER_UPDATE_FRAMES   = 15;
 static const uint RATING_UPDATE_INTERVAL = 2;
-static const int RATING_CHANGE_LEN = 140;
-static const int RANK_CHANGE_LEN = 10;
+static const int RATING_CHANGE_LEN       = 140;
+static const int RANK_CHANGE_LEN         = 10;
 static const int RATING_NOTIFICATION_LEN = 200;
 
+// clang-format off
 static const char* const RANK_STRINGS[] = {
-    "PENDING",
-    "BRONZE 1",
-    "BRONZE 2",
-    "BRONZE 3",
-    "SILVER 1",
-    "SILVER 2",
-    "SILVER 3",
-    "GOLD 1",
-    "GOLD 2",
-    "GOLD 3",
-    "PLATINUM 1",
-    "PLATINUM 2",
-    "PLATINUM 3",
-    "DIAMOND 1",
-    "DIAMOND 2",
-    "DIAMOND 3",
-    "MASTER 1",
-    "MASTER 2",
-    "MASTER 3",
-    "GRANDMASTER",
+  "PENDING",
+  "BRONZE 1",
+  "BRONZE 2",
+  "BRONZE 3",
+  "SILVER 1",
+  "SILVER 2",
+  "SILVER 3",
+  "GOLD 1",
+  "GOLD 2",
+  "GOLD 3",
+  "PLATINUM 1",
+  "PLATINUM 2",
+  "PLATINUM 3",
+  "DIAMOND 1",
+  "DIAMOND 2",
+  "DIAMOND 3",
+  "MASTER 1",
+  "MASTER 2",
+  "MASTER 3",
+  "GRANDMASTER"
 };
+// clang-format on
 _Static_assert(ARRAY_COUNT(RANK_STRINGS) == RANK_COUNT, "Missing rank label");
 
 static const char* const WAITING_DOTS[] = {".", "..", "..."};
-static const char QUESTION_MARKS[] = "\x81\x48\x81\x48\x81\x48\x81\x48";  // "????"
+static const char QUESTION_MARKS[]      = "\x81\x48\x81\x48\x81\x48\x81\x48"; // "????" see SysText.c
 
 /* static variables */
 static ExiSlippi_GetRank_Response* rankInfoResp;
 static JOBJ* rankIconJobj;
 static Text* rankText;
 static RankSubtextIDs rankSubtexts;
-static int lastRatingTextLen;  // Used to offset the loader
+static int lastRatingTextLen; // Used to offset the loader
 static bool allowRankChanges;
 static enum LastExecutedStatus lastExecutedStatus;
 static uint ratingUpdateTimer;
-static uint ratingChangeLen;  // Rating change sequence length
+static uint ratingChangeLen; // Rating change sequence length
 static uint loaderCount;
 static uint loadTimer;
 
@@ -92,29 +94,28 @@ static char ratingBuffer[44];
  * (see: RankInfo.h) to access these by name.
  */
 static const GXColor COLORS[GXCOLOR_MAX] = {
-    {0xff, 0xff, 0xff, 0xff},  // 0: GXCOLOR_WHITE
-    {0x8e, 0x91, 0x96, 0xff},  // 1: GXCOLOR_GRAY
-    {0xff, 0x00, 0x00, 0xff},  // 2: GXCOLOR_RED
-    {0xff, 0xc8, 0x00, 0xff},  // 3: GXCOLOR_YELLOW
-    {0x03, 0xfc, 0x1c, 0xff},  // 4: GXCOLOR_GREEN
-    {0xaa, 0xad, 0xb2, 0xff}   // 5: GXCOLOR_LIGHT_GRAY
-};  // Size: 6 (GXCOLOR_MAX)
+    {0xff, 0xff, 0xff, 0xff}, // 0: GXCOLOR_WHITE
+    {0x8e, 0x91, 0x96, 0xff}, // 1: GXCOLOR_GRAY
+    {0xff, 0x00, 0x00, 0xff}, // 2: GXCOLOR_RED
+    {0xff, 0xc8, 0x00, 0xff}, // 3: GXCOLOR_YELLOW
+    {0x03, 0xfc, 0x1c, 0xff}, // 4: GXCOLOR_GREEN
+    {0xaa, 0xad, 0xb2, 0xff}  // 5: GXCOLOR_LIGHT_GRAY
+}; // Size: 6 (GXCOLOR_MAX)
 
 static bool IsRankedMode(void) {
   return stc_slippi_online_mode == 0;
 }
 
 static RankTransition GetDisplayRanks(const ExiSlippi_GetRank_Response* resp) {
-  const int current = resp->rank;
-  if (current < 0 || current >= RANK_COUNT) {
+  const SlippiRank current = (SlippiRank)resp->rank;
+  if (current < RANK_UNRANKED || current >= RANK_COUNT) {
     return (RankTransition){RANK_UNRANKED, RANK_UNRANKED};
   }
 
   const int previous = current - resp->rankChange;
-  const SlippiRank rank = (SlippiRank)current;
   return (RankTransition){
-      .current = rank,
-      .previous = previous >= 0 && previous < RANK_COUNT ? (SlippiRank)previous : rank,
+      .current  = current,
+      .previous = previous >= 0 && previous < RANK_COUNT ? (SlippiRank)previous : current,
   };
 }
 
@@ -135,17 +136,17 @@ static void FetchRankInfo(void) {
 
 void InitRankInfo(void) {
   // Clear the previous scene's state before checking the new mode and visibility.
-  rankInfoResp = NULL;
-  rankIconJobj = NULL;
-  rankText = NULL;
-  rankSubtexts = (RankSubtextIDs){0};
-  lastRatingTextLen = 0;
-  allowRankChanges = false;
+  rankInfoResp       = NULL;
+  rankIconJobj       = NULL;
+  rankText           = NULL;
+  rankSubtexts       = (RankSubtextIDs){0};
+  lastRatingTextLen  = 0;
+  allowRankChanges   = false;
   lastExecutedStatus = LAST_EXECUTED_STATUS_NONE;
-  ratingUpdateTimer = 0;
-  ratingChangeLen = 0;
-  loaderCount = 0;
-  loadTimer = 0;
+  ratingUpdateTimer  = 0;
+  ratingChangeLen    = 0;
+  loaderCount        = 0;
+  loadTimer          = 0;
 
   if (!IsRankedMode()) return;
 
@@ -177,13 +178,9 @@ void InitRankInfo(void) {
   // If we are coming from in-game, we should show the current rank in the data at the start because we haven't
   // loaded the new rank data yet. We only show prev rank at the start once we've loaded the new data.
   const SlippiRank rank = GetDisplayRanks(rankInfoResp).current;
-  
+
   InitRankIcon(dt->SlpCSSDatAddress, rank);
-  InitRankInfoText(
-      rank,
-      rankInfoResp->ratingOrdinal,
-      rankInfoResp->ratingUpdateCount,
-      rankInfoResp->status);
+  InitRankInfoText(rank, rankInfoResp->ratingOrdinal, rankInfoResp->ratingUpdateCount, rankInfoResp->status);
 }
 
 static void SetRankIcon(SlippiRank rank) {
@@ -215,11 +212,10 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
   }
 
   if (matches_played >= PLACEMENT_THRESHOLD) {
-    // Show rating if placed
-    sprintf(ratingBuffer, "%0.1f", rating);
+    sprintf(ratingBuffer, "%0.1f", rating); // Show rating if placed
   } else {
-    // Show remaining number of sets if not placed
-    sprintf(ratingBuffer, "%d SETS REQUIRED", PLACEMENT_THRESHOLD - (int)matches_played);
+    u32 required = (u32)PLACEMENT_THRESHOLD - matches_played;
+    sprintf(ratingBuffer, "%u SETS REQUIRED", required); // Show remaining sets if not placed
   }
 
   Text_SetText(rankText, rankSubtexts.rating, "%s", ratingBuffer);
@@ -230,6 +226,7 @@ static void SetRankText(SlippiRank rank, float rating, uint matches_played, Rank
 
 static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
   GOBJ* gobj = GObj_Create(0x4, 0x5, 0x80);
+
   rankIconJobj = JOBJ_LoadJoint(slpCss->rankIcons->jobj);
 
   rankIconJobj->trans.X = -9.f;
@@ -245,7 +242,7 @@ static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
   SetRankIcon(rank);
 
   // Initialize bob animation
-  JOBJ_ForEachAnim(rankIconJobj, 6, 0x20, AOBJ_ReqAnim, 1, 0.f);  // HSD_TypeMask::JOBJ 0x20
+  JOBJ_ForEachAnim(rankIconJobj, 6, 0x20, AOBJ_ReqAnim, 1, 0.f); // HSD_TypeMask::JOBJ 0x20
   JOBJ_AnimAll(rankIconJobj);
   JOBJ_ForEachAnim(rankIconJobj, 6, 0x20, AOBJ_StopAnim, 6, 0, 0);
 
@@ -256,11 +253,12 @@ static void InitRankIcon(SlpCSSDesc* slpCss, SlippiRank rank) {
 static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played, RankInfo_FetchStatus status) {
   // Create text object for rank info
   rankText = Text_CreateText(0, 0);
-  rankText->kerning = 1;
-  rankText->align = 0;
-  rankText->use_aspect = 1;
+
+  rankText->kerning        = 1;
+  rankText->align          = 0;
+  rankText->use_aspect     = 1;
   rankText->viewport_scale = (Vec2){0.01, 0.01};
-  rankText->aspect.X *= 2.5;
+  rankText->aspect.X       = rankText->aspect.X * 2.5;
 
   // Create rank label text
   const int rankLabelSubtextId = Text_AddSubtext(rankText, -1110, 850, "Rank");
@@ -270,9 +268,11 @@ static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played,
   // Create rank text
   rankSubtexts.rank = Text_AddSubtext(rankText, -640, 1100, "");
   Text_SetScale(rankText, rankSubtexts.rank, 4, 4);
+
   // Create rating text
   rankSubtexts.rating = Text_AddSubtext(rankText, -640, 1250, "");
   Text_SetScale(rankText, rankSubtexts.rating, 3.5, 3.5);
+
   // Set text
   SetRankText(rank, rating, matches_played, status);
 
@@ -290,12 +290,10 @@ void UpdateRankInfo(void) {
   // Make sure the rank info is up to date
   GetRankInfo(rankInfoResp);
 
-  const RankInfo_FetchStatus responseStatus = rankInfoResp->status;
-  const RankTransition ranks = GetDisplayRanks(rankInfoResp);
+  const RankInfo_FetchStatus resStatus = rankInfoResp->status;
+  const RankTransition ranks           = GetDisplayRanks(rankInfoResp);
 
-  if (responseStatus == RankInfo_FetchStatus_FETCHED) {
-    bool isPlaced = rankInfoResp->ratingUpdateCount >= PLACEMENT_THRESHOLD;
-
+  if (resStatus == RankInfo_FetchStatus_FETCHED) {
     // Only initialize the fetched status if we didn't previously process a fetched response status
     if (lastExecutedStatus != LAST_EXECUTED_STATUS_FETCHED) {
       // Determine the duration of the rating increase / decrease
@@ -310,13 +308,15 @@ void UpdateRankInfo(void) {
 
       // Here we load the "previous" values because we are about to transition from those to the current.
       uint matchesPlayed = rankInfoResp->ratingUpdateCount;
-      float prevRating = rankInfoResp->ratingOrdinal - rankInfoResp->ratingChange;
+      float prevRating   = rankInfoResp->ratingOrdinal - rankInfoResp->ratingChange;
+
       SetRankIcon(ranks.previous);
-      SetRankText(ranks.previous, prevRating, matchesPlayed, responseStatus);
+      SetRankText(ranks.previous, prevRating, matchesPlayed, resStatus);
 
       // Clear loader
       Text_SetText(rankText, rankSubtexts.loader, "");
-    } else if (isPlaced) {
+    } else if (rankInfoResp->ratingUpdateCount >= PLACEMENT_THRESHOLD) {
+      // if placed
       UpdateRatingChange(ranks);
       if (ranks.current != ranks.previous) {
         UpdateRankChangeAnim();
@@ -325,7 +325,7 @@ void UpdateRankInfo(void) {
 
     // Allow other states to be initialized again
     lastExecutedStatus = LAST_EXECUTED_STATUS_FETCHED;
-  } else if (responseStatus == RankInfo_FetchStatus_ERROR) {
+  } else if (resStatus == RankInfo_FetchStatus_ERROR) {
     // Initialize error state
     if (lastExecutedStatus != LAST_EXECUTED_STATUS_ERROR) {
       // Clear loader
@@ -340,14 +340,14 @@ void UpdateRankInfo(void) {
 
     // Prevent error logic from looping, allow rank initialization again
     lastExecutedStatus = LAST_EXECUTED_STATUS_ERROR;
-  } else if (responseStatus == RankInfo_FetchStatus_FETCHING) {
+  } else if (resStatus == RankInfo_FetchStatus_FETCHING) {
     // Initialize fetching state
     if (lastExecutedStatus != LAST_EXECUTED_STATUS_FETCHING) {
       // Set the rank icon and text values based on what data we previously had. That means loading
       // the "current" values because we haven't loaded the new stuff yet.
       uint matchesPlayed = rankInfoResp->ratingUpdateCount;
       SetRankIcon(ranks.current);
-      SetRankText(ranks.current, rankInfoResp->ratingOrdinal, matchesPlayed, responseStatus);
+      SetRankText(ranks.current, rankInfoResp->ratingOrdinal, matchesPlayed, resStatus);
 
       // Set loader position
       float loaderPosX = -640.f + (lastRatingTextLen * 60.f);
@@ -374,30 +374,22 @@ static float InterpRating(float ratingOrdinal, float ratingChange) {
 }
 
 static int GetRatingChangeSFX(float ratingChange) {
-  if (ratingChange > 0) {
-    return TICK_UP;
-  }
-  if (ratingChange < 0) {
-    return TICK_DOWN;
-  }
-  return 0xD0;
+  if (ratingChange > 0) return TICK_UP;
+  if (ratingChange < 0) return TICK_DOWN;
+  return FALLBACK_SFX;
 }
 
 static int GetRankChangeSFX(RankTransition ranks) {
-  if (ranks.current > ranks.previous) {
-    return RANK_UP_SMALL;
-  } else if (ranks.current < ranks.previous) {
-    return RANK_DOWN_SMALL;
-  } else {
-    return 0xD0;
-  }
+  if (ranks.current > ranks.previous) return RANK_UP_SMALL;
+  if (ranks.current < ranks.previous) return RANK_DOWN_SMALL;
+  return FALLBACK_SFX;
 }
 
 static void UpdateRankChangeAnim(void) {
   if (ratingUpdateTimer >= ratingChangeLen) {
     const int rankAnimFrame = ratingUpdateTimer - ratingChangeLen;
     if (rankAnimFrame > 0 && rankAnimFrame < RANK_CHANGE_LEN) {
-      JOBJ_ForEachAnim(rankIconJobj, 6, 0x20, AOBJ_ReqAnim, 1, (float)rankAnimFrame);  // HSD_TypeMask::JOBJ 0x20
+      JOBJ_ForEachAnim(rankIconJobj, 6, 0x20, AOBJ_ReqAnim, 1, (float)rankAnimFrame); // HSD_TypeMask::JOBJ 0x20
       JOBJ_AnimAll(rankIconJobj);
     }
   }
@@ -406,22 +398,17 @@ static void UpdateRankChangeAnim(void) {
 static void UpdateRatingChange(RankTransition ranks) {
   // The timer starts at zero. Tick on the last frame of each interval.
   const bool isRatingTick = ratingUpdateTimer % RATING_UPDATE_INTERVAL == RATING_UPDATE_INTERVAL - 1;
+
   if (isRatingTick && ratingUpdateTimer < ratingChangeLen) {
     // Calculate rating increment for counting effect
-    float displayRating = InterpRating(
-        rankInfoResp->ratingOrdinal,
-        rankInfoResp->ratingChange);
+    float displayRating = InterpRating(rankInfoResp->ratingOrdinal, rankInfoResp->ratingChange);
 
     sprintf(ratingBuffer, "%0.1f", displayRating);
     Text_SetText(rankText, rankSubtexts.rating, "%s", ratingBuffer);
 
     u8 tickVolume = 0;
-    if (rankInfoResp->ratingChange > 0) {
-      tickVolume = TICK_UP_VOL;
-    }
-    if (rankInfoResp->ratingChange < 0) {
-      tickVolume = TICK_DOWN_VOL;
-    }
+    if (rankInfoResp->ratingChange > 0) tickVolume = TICK_UP_VOL;
+    if (rankInfoResp->ratingChange < 0) tickVolume = TICK_DOWN_VOL;
 
     // Play tick sound effect during rating change
     SFX_PlayRaw(GetRatingChangeSFX(rankInfoResp->ratingChange), tickVolume, 64, 0, 0);
@@ -440,7 +427,8 @@ static void UpdateRatingChange(RankTransition ranks) {
     if (ratingUpdateTimer == ratingChangeLen + (int)(RANK_CHANGE_LEN / 2) + 1) {
       // Handle rank-up SFX and show rating change notification
       if (rankInfoResp->ratingChange != 0) {
-        sprintf(ratingBuffer, "%s%0.1f", (rankInfoResp->ratingChange > 0 ? "\x81\x7B" : "\x81\x7C"), fabs(rankInfoResp->ratingChange));
+        const char* const indicator = (rankInfoResp->ratingChange > 0 ? "\x81\x7B" /* plus */ : "\x81\x7C" /* minus */);
+        sprintf(ratingBuffer, "%s%0.1f", indicator, fabs(rankInfoResp->ratingChange));
 
         // Create subtext for rating change
         rankSubtexts.ratingChange = Text_AddSubtext(rankText, -225, 1260, "%s", ratingBuffer);
@@ -449,13 +437,10 @@ static void UpdateRatingChange(RankTransition ranks) {
         // Determine text color
         if (rankInfoResp->ratingChange > 0) {
           Text_SetColor(rankText, rankSubtexts.ratingChange, &COLORS[GXCOLOR_GREEN]);
-          // Play sfx for end of counting
-          SFX_PlayRaw(RATING_INCREASE, 255, 64, 0, 0);
-        }
-        if (rankInfoResp->ratingChange < 0) {
+          SFX_PlayRaw(RATING_INCREASE, 255, 64, 0, 0); // Play sfx for end of counting
+        } else if (rankInfoResp->ratingChange < 0) {
           Text_SetColor(rankText, rankSubtexts.ratingChange, &COLORS[GXCOLOR_RED]);
-          // Play sfx for end of counting
-          SFX_PlayRaw(RATING_DECREASE, 255, 64, 0, 0);
+          SFX_PlayRaw(RATING_DECREASE, 255, 64, 0, 0); // Play sfx for end of counting
         }
       } else {
         // In the case where there is no rating change, assume the result did not go through
@@ -468,8 +453,9 @@ static void UpdateRatingChange(RankTransition ranks) {
       if (ranks.current != ranks.previous) {
         // Update rank icon
         SetRankIcon(ranks.current);
+
         // Update rank text
-        float newRating = rankInfoResp->ratingOrdinal;
+        float newRating    = rankInfoResp->ratingOrdinal;
         uint matchesPlayed = rankInfoResp->ratingUpdateCount;
         SetRankText(ranks.current, newRating, matchesPlayed, RankInfo_FetchStatus_FETCHED);
       }
@@ -485,4 +471,4 @@ static void UpdateRatingChange(RankTransition ranks) {
   ratingUpdateTimer++;
 }
 
-#endif  // SLIPPI_CSS_RANK_INFO_C
+#endif // SLIPPI_CSS_RANK_INFO_C

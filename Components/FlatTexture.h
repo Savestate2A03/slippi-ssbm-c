@@ -1,10 +1,9 @@
 #ifndef FLAT_TEXTURE_H
 #define FLAT_TEXTURE_H
 
-#include "../Files.h"
 #include <mex.h>
 
-// How to style code: https://stackoverflow.com/a/50489812/1249024
+#include "../Files.h"
 
 typedef enum FlatTexture_Texture {
   FlatTexture_Texture_EMPTY,
@@ -28,7 +27,7 @@ typedef enum FlatTexture_Texture {
   FlatTexture_Texture_SELECT_COLOR_DESC,
   FlatTexture_Texture_WAIT_COLOR_DESC,
   FlatTexture_Texture_RETURN_CSS_DESC,
-  FlatTexture_Texture_DISCONNECTED,
+  FlatTexture_Texture_DISCONNECTED
 } FlatTexture_Texture;
 
 typedef struct FlatTexture_State {
@@ -36,19 +35,19 @@ typedef struct FlatTexture_State {
 } FlatTexture_State;
 
 typedef struct FlatTexture {
-  GOBJ *gobj;
-  JOBJ *root_jobj;
+  GOBJ* gobj;
+  JOBJ* root_jobj;
   FlatTexture_State state;
 } FlatTexture;
 
-FlatTexture *FlatTexture_Init(GUI_GameSetup *gui);
-void FlatTexture_Free(FlatTexture *ft);
+FlatTexture* FlatTexture_Init(GUI_GameSetup* gui);
+void FlatTexture_Free(FlatTexture* ft);
 
-void FlatTexture_SetTexture(FlatTexture *ft, FlatTexture_Texture tex);
-void FlatTexture_SetVisibility(FlatTexture *ft, u8 is_visible);
-void FlatTexture_SetPos(FlatTexture *ft, Vec3 p);
-void FlatTexture_SetPosCorners(FlatTexture *ft, Vec3 tl, Vec3 tr, Vec3 bl, Vec3 br);
-void FlatTexture_SetSize(FlatTexture *ft, float width, float height);
-void FlatTexture_SetColor(FlatTexture *ft, GXColor color);
+void FlatTexture_SetTexture(FlatTexture* ft, FlatTexture_Texture tex);
+void FlatTexture_SetVisibility(FlatTexture* ft, u8 is_visible);
+void FlatTexture_SetPos(FlatTexture* ft, Vec3 p);
+void FlatTexture_SetPosCorners(FlatTexture* ft, Vec3 tl, Vec3 tr, Vec3 bl, Vec3 br);
+void FlatTexture_SetSize(FlatTexture* ft, float width, float height);
+void FlatTexture_SetColor(FlatTexture* ft, GXColor color);
 
 #endif

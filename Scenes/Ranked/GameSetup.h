@@ -29,6 +29,9 @@
 #define TERMINATION_TIMEOUT_SECONDS 15
 #define DISCONNECT_INPUT_DELAY_FRAMES 30
 
+#define STAGE_SELECT_INIT_MINS (STAGE_SELECTION_SECONDS / SECONDS_PER_MINUTE)
+#define STAGE_SELECT_INIT_SECS (STAGE_SELECTION_SECONDS % SECONDS_PER_MINUTE)
+
 // This struct is defined in asm via directives and has no padding, so we need to use pack(1)
 #pragma pack(1)
 typedef struct GameSetup_SceneData {
@@ -48,23 +51,23 @@ typedef struct GameSetup_SceneData {
 #pragma pack()
 
 typedef enum GameSetup_Process_Type {
-  GameSetup_Process_Type_SKIP = 0,
+  GameSetup_Process_Type_SKIP           = 0,
   GameSetup_Process_Type_STAGE_STRIKING = 1,
-  GameSetup_Process_Type_COUNTERPICKING = 2,
+  GameSetup_Process_Type_COUNTERPICKING = 2
 } GameSetup_Process_Type;
 
 typedef enum GameSetup_Step_Type {
-  GameSetup_Step_Type_NONE = 0,
+  GameSetup_Step_Type_NONE         = 0,
   GameSetup_Step_Type_REMOVE_STAGE = 1,
   GameSetup_Step_Type_CHOOSE_STAGE = 2,
-  GameSetup_Step_Type_CHOOSE_CHAR = 3,
-  GameSetup_Step_Type_CHOOSE_COLOR = 4,
+  GameSetup_Step_Type_CHOOSE_CHAR  = 3,
+  GameSetup_Step_Type_CHOOSE_COLOR = 4
 } GameSetup_Step_Type;
 
 typedef enum GameSetup_Step_State {
-  GameSetup_Step_State_PENDING = 0,
-  GameSetup_Step_State_ACTIVE = 1,
-  GameSetup_Step_State_COMPLETE = 2,
+  GameSetup_Step_State_PENDING  = 0,
+  GameSetup_Step_State_ACTIVE   = 1,
+  GameSetup_Step_State_COMPLETE = 2
 } GameSetup_Step_State;
 
 typedef struct GameSetup_Step {
@@ -75,12 +78,12 @@ typedef struct GameSetup_Step {
 
   u8 hide_secondary_button;
 
-  CSIcon *display_icons[2];
-  FlatTexture *label;
-  RightArrow *arrow;
+  CSIcon* display_icons[2];
+  FlatTexture* label;
+  RightArrow* arrow;
   FlatTexture_Texture desc_tex;
 
-  CSBoxSelector **selectors;
+  CSBoxSelector** selectors;
   int selector_count;
 
   u8 char_selection;
@@ -105,33 +108,33 @@ typedef struct GameSetup_State {
 typedef struct GameSetup_Data {
   GameSetup_Process_Type process_type;
   GameSetup_State state;
-  GameSetup_Step *steps;
+  GameSetup_Step* steps;
   int step_count;
-  Button *buttons[2];
+  Button* buttons[2];
   int button_count;
-  FlatTexture *description;
-  FlatTexture *disconnect_msg;
-  TurnIndicator *turn_indicators[2];
-  GameResult **game_results;
+  FlatTexture* description;
+  FlatTexture* disconnect_msg;
+  TurnIndicator* turn_indicators[2];
+  GameResult** game_results;
   int game_result_count;
-  Text *text;
+  Text* text;
   int timer_subtext_id;
   int timer_frames;
   int disconnect_frames;
   GameSetup_Step_Type initialized_step_type;
-  GameSetup_SceneData *scene_data;
+  GameSetup_SceneData* scene_data;
 
-  CharPickerDialog *char_picker_dialog;
+  CharPickerDialog* char_picker_dialog;
 
-  CSBoxSelector *stage_strike_selectors[STRIKE_STAGE_SELECTOR_COUNT];
-  CSBoxSelector *stage_cp_selectors[CP_STAGE_SELECTOR_COUNT];
-  CSBoxSelector *char_selectors[1];
-  CSBoxSelector *char_wait_selectors[1];
+  CSBoxSelector* stage_strike_selectors[STRIKE_STAGE_SELECTOR_COUNT];
+  CSBoxSelector* stage_cp_selectors[CP_STAGE_SELECTOR_COUNT];
+  CSBoxSelector* char_selectors[1];
+  CSBoxSelector* char_wait_selectors[1];
 
-  ExiSlippi_MatchState_Response *match_state;
-  ExiSlippi_FetchStep_Query *fetch_query;
-  ExiSlippi_FetchStep_Response *fetch_resp;
-  ExiSlippi_CompleteStep_Query *complete_query;
+  ExiSlippi_MatchState_Response* match_state;
+  ExiSlippi_FetchStep_Query* fetch_query;
+  ExiSlippi_FetchStep_Response* fetch_resp;
+  ExiSlippi_CompleteStep_Query* complete_query;
 } GameSetup_Data;
 
 #endif // SLIPPI_RANKED_GAME_SETUP_H

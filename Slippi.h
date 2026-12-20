@@ -27,34 +27,34 @@
 #define SLIPPI_CMD_GetFrame 0x76
 #define SLIPPI_CMD_CheckForReplay 0x88
 #define SLIPPI_CMD_CheckForStockSteal 0x89
-#define SLIPPI_CMD_SendOnlineFrame 0xB0
-#define SLIPPI_CMD_CaptureSavestate 0xB1
-#define SLIPPI_CMD_LoadSavestate 0xB2
-#define SLIPPI_CMD_GetMatchState 0xB3
-#define SLIPPI_CMD_FindOpponent 0xB4
-#define SLIPPI_CMD_SetMatchSelections 0xB5
-#define SLIPPI_CMD_OpenLogIn 0xB6
-#define SLIPPI_CMD_LogOut 0xB7
-#define SLIPPI_CMD_UpdateApp 0xB8
-#define SLIPPI_CMD_GetOnlineStatus 0xB9
-#define SLIPPI_CMD_CleanupConnections 0xBA
-#define SLIPPI_CMD_SendChatMessage 0xBB
-#define SLIPPI_CMD_GetNewSeed 0xBC
-#define SLIPPI_CMD_ReportMatch 0xBD
-#define SLIPPI_CMD_SendNameEntryIndex 0xBE
-#define SLIPPI_CMD_NameEntryAutoComplete 0xBF
-#define SLIPPI_CMD_GetRankInfo 0xE3
-#define SLIPPI_CMD_FetchRankInfo 0xE4
+#define SLIPPI_CMD_SendOnlineFrame 0xb0
+#define SLIPPI_CMD_CaptureSavestate 0xb1
+#define SLIPPI_CMD_LoadSavestate 0xb2
+#define SLIPPI_CMD_GetMatchState 0xb3
+#define SLIPPI_CMD_FindOpponent 0xb4
+#define SLIPPI_CMD_SetMatchSelections 0xb5
+#define SLIPPI_CMD_OpenLogIn 0xb6
+#define SLIPPI_CMD_LogOut 0xb7
+#define SLIPPI_CMD_UpdateApp 0xb8
+#define SLIPPI_CMD_GetOnlineStatus 0xb9
+#define SLIPPI_CMD_CleanupConnections 0xba
+#define SLIPPI_CMD_SendChatMessage 0xbb
+#define SLIPPI_CMD_GetNewSeed 0xbc
+#define SLIPPI_CMD_ReportMatch 0xbd
+#define SLIPPI_CMD_SendNameEntryIndex 0xbe
+#define SLIPPI_CMD_NameEntryAutoComplete 0xbf
+#define SLIPPI_CMD_GetRankInfo 0xe3
+#define SLIPPI_CMD_FetchRankInfo 0xe4
 // For Slippi file loads
-#define SLIPPI_CMD_FileLength 0xD1
-#define SLIPPI_CMD_FileLoad 0xD2
-#define SLIPPI_CMD_GctLength 0xD3
-#define SLIPPI_CMD_GctLoad 0xD4
+#define SLIPPI_CMD_FileLength 0xd1
+#define SLIPPI_CMD_FileLoad 0xd2
+#define SLIPPI_CMD_GctLength 0xd3
+#define SLIPPI_CMD_GctLoad 0xd4
 // Misc
-#define SLIPPI_CMD_GetDelay 0xD5
+#define SLIPPI_CMD_GetDelay 0xd5
 // For Slippi Premade Texts
-#define SLIPPI_CMD_GetPremadeTextLength 0xE1
-#define SLIPPI_CMD_GetPremadeText 0xE2
+#define SLIPPI_CMD_GetPremadeTextLength 0xe1
+#define SLIPPI_CMD_GetPremadeText 0xe2
 
 // ################################################################################
 // # Match State Response Buffer
@@ -96,14 +96,15 @@ typedef struct ChatWindowDesc {
 typedef struct SlpCSSDesc {
   ChatWindowDesc* chatWindow;
   JOBJSet* chatMessage;
-  MatAnimJointDesc* mode;  // This is not a desc but the struct is identical
+  MatAnimJointDesc* mode; // This is not a desc but the struct is identical
   JOBJ* connectHelp;
   JOBJSet* rankIcons;
   JOBJDesc* sheikSelector;
 } SlpCSSDesc;
 
 Text* CreateSlippiPremadeText(int playerIndex, int messageId, int gx_link, float x, float y, float z, float scale);
-int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const GXColor* outlineColor, const char* format, float scale, float x, float y, float outlineSize);
+int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const GXColor* outlineColor, const char* format,
+                  float scale, float x, float y, float outlineSize);
 SlippiCSSDataTable* GetSlpCSSDT(void);
 ExiSlippi_MatchState_Response* MSRB(void);
 int GetRemotePlayerCount(void);
@@ -112,4 +113,4 @@ bool IsOnCSSNameEntryScreen(void);
 bool isConnected(void);
 bool isWidescreen(void);
 
-#endif  // SLIPPI_H
+#endif // SLIPPI_H

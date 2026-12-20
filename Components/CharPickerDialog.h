@@ -1,11 +1,10 @@
 #ifndef CHAR_PICKER_DIALOG_H
 #define CHAR_PICKER_DIALOG_H
 
-#include "../Files.h"
 #include <mex.h>
-#include "CharStageIcon.h"
 
-// How to style code: https://stackoverflow.com/a/50489812/1249024
+#include "../Files.h"
+#include "CharStageIcon.h"
 
 #define CPD_RANDOM_INDEX (CKIND_GANONDORF + 1)
 #define CPD_LAST_INDEX CPD_RANDOM_INDEX
@@ -19,32 +18,26 @@ typedef struct CharPickerDialog_State {
 } CharPickerDialog_State;
 
 typedef struct CharPickerDialog {
-  GOBJ *gobj;
-  JOBJ *root_jobj;
-  JOBJSet *jobj_set;
-  CSIcon *char_icons[CPD_LAST_INDEX + 1];
+  GOBJ* gobj;
+  JOBJ* root_jobj;
+  JOBJSet* jobj_set;
+  CSIcon* char_icons[CPD_LAST_INDEX + 1];
   CharPickerDialog_State state;
 
-  void (*on_close)(struct CharPickerDialog *, bool);
+  void (*on_close)(struct CharPickerDialog*, bool);
   u8 (*get_next_color)(u8, u8, int);
 } CharPickerDialog;
 
-typedef void (*CharPickerCloseCallback)(
-    struct CharPickerDialog *dialog,
-    bool is_selection
-);
+typedef void (*CharPickerCloseCallback)(struct CharPickerDialog* dialog, bool is_selection);
 
-typedef u8 (*CharPickerColorCallback)(
-    u8 charId,
-    u8 colorId,
-    int increment
-);
+typedef u8 (*CharPickerColorCallback)(u8 charId, u8 colorId, int increment);
 
-CharPickerDialog *CharPickerDialog_Init(GUI_GameSetup *gui, CharPickerCloseCallback on_close, CharPickerColorCallback get_next_color);
-void CharPickerDialog_Free(CharPickerDialog *cpd);
+CharPickerDialog* CharPickerDialog_Init(GUI_GameSetup* gui, CharPickerCloseCallback on_close,
+                                        CharPickerColorCallback get_next_color);
+void CharPickerDialog_Free(CharPickerDialog* cpd);
 
-void CharPickerDialog_SetPos(CharPickerDialog *cpd, Vec3 pos);
-void CharPickerDialog_OpenDialog(CharPickerDialog *cpd, u8 start_char_idx, u8 start_char_color);
-void CharPickerDialog_CloseDialog(CharPickerDialog *cpd);
+void CharPickerDialog_SetPos(CharPickerDialog* cpd, Vec3 pos);
+void CharPickerDialog_OpenDialog(CharPickerDialog* cpd, u8 start_char_idx, u8 start_char_color);
+void CharPickerDialog_CloseDialog(CharPickerDialog* cpd);
 
 #endif

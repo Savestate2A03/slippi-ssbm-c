@@ -1,17 +1,18 @@
 #include "SheikSelector.h"
+
 #include "../../Common.h"
 
 static const float SELECTOR_CENTER_X = -13.f;
 static const float SELECTOR_CENTER_Y = -21.25f;
-static const float TAP_TARGET_WIDTH = 3.5f;
+static const float TAP_TARGET_WIDTH  = 3.5f;
 static const float TAP_TARGET_HEIGHT = 3.0f;
 
-static const float ACTIVE_ALPHA = 1.0f;
+static const float ACTIVE_ALPHA   = 1.0f;
 static const float INACTIVE_ALPHA = 0.4f;
-static const float HOVER_ALPHA = 0.75f;
+static const float HOVER_ALPHA    = 0.75f;
 
 static bool isInNameEntry;
-static JOBJ *selectorJobj;
+static JOBJ* selectorJobj;
 
 static void SetSelectedChar(u8 ckind) {
   stc_css_minorscene->data.data.players[stc_css_hmnport].c_kind = ckind;
@@ -32,12 +33,10 @@ static Vec2 GetCursorPos(void) {
 }
 
 void InitSheikSelector(void) {
-  SlippiCSSDataTable *dt = GetSlpCSSDT();
-  SlpCSSDesc *slpCss = dt->SlpCSSDatAddress;
+  SlpCSSDesc* slpCss = GetSlpCSSDT()->SlpCSSDatAddress;
 
-  GOBJ *selectorGobj = GObj_Create(0x4, 0x5, 0x80);
-  selectorJobj = JOBJ_LoadJoint(slpCss->sheikSelector);
-
+  GOBJ* selectorGobj    = GObj_Create(0x4, 0x5, 0x80);
+  selectorJobj          = JOBJ_LoadJoint(slpCss->sheikSelector);
   selectorJobj->trans.X = -8.f;
   selectorJobj->trans.Y = -22.5f;
 
@@ -50,8 +49,8 @@ void InitSheikSelector(void) {
 }
 
 static void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
-  JOBJ *zeldaIcon = selectorJobj->child;
-  JOBJ *sheikIcon = selectorJobj->child->sibling;
+  JOBJ* zeldaIcon = selectorJobj->child;
+  JOBJ* sheikIcon = selectorJobj->child->sibling;
 
   u8 selectedChar = GetSelectedChar();
 
@@ -61,19 +60,10 @@ static void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
   float zeldaAlpha = INACTIVE_ALPHA;
   float sheikAlpha = INACTIVE_ALPHA;
 
-  if (zeldaHovered) {
-    zeldaAlpha = HOVER_ALPHA;
-  }
-  if (sheikHovered) {
-    sheikAlpha = HOVER_ALPHA;
-  }
-
-  if (zeldaSelected) {
-    zeldaAlpha = ACTIVE_ALPHA;
-  }
-  if (sheikSelected) {
-    sheikAlpha = ACTIVE_ALPHA;
-  }
+  if (zeldaHovered) zeldaAlpha = HOVER_ALPHA;
+  if (sheikHovered) sheikAlpha = HOVER_ALPHA;
+  if (zeldaSelected) zeldaAlpha = ACTIVE_ALPHA;
+  if (sheikSelected) sheikAlpha = ACTIVE_ALPHA;
 
   JOBJ_SetAllAlpha(zeldaIcon, zeldaAlpha);
   JOBJ_SetAllAlpha(sheikIcon, sheikAlpha);
@@ -81,7 +71,7 @@ static void UpdateSelectorAlphas(bool zeldaHovered, bool sheikHovered) {
 
 void UpdateSheikSelector(void) {
   bool wasInNameEntry = isInNameEntry;
-  isInNameEntry = IsOnCSSNameEntryScreen();
+  isInNameEntry       = IsOnCSSNameEntryScreen();
 
   if (isInNameEntry) {
     return;
@@ -126,18 +116,14 @@ void UpdateSheikSelector(void) {
     bool isSheik = i == 1;
 
     // Check if cursor is at the height of the selector
-    const float BUTTON_TOP = SELECTOR_CENTER_Y + (TAP_TARGET_HEIGHT / 2.0f);
+    const float BUTTON_TOP    = SELECTOR_CENTER_Y + (TAP_TARGET_HEIGHT / 2.0f);
     const float BUTTON_BOTTOM = SELECTOR_CENTER_Y - (TAP_TARGET_HEIGHT / 2.0f);
-    if (cursorPos.Y > BUTTON_TOP || cursorPos.Y < BUTTON_BOTTOM) {
-      continue;
-    }
+    if (cursorPos.Y > BUTTON_TOP || cursorPos.Y < BUTTON_BOTTOM) continue;
 
     // Check if cursor is within the bounds of this button
-    const float BUTTON_LEFT = SELECTOR_CENTER_X - (!isSheik ? TAP_TARGET_WIDTH : 0);
+    const float BUTTON_LEFT  = SELECTOR_CENTER_X - (!isSheik ? TAP_TARGET_WIDTH : 0);
     const float BUTTON_RIGHT = SELECTOR_CENTER_X + (isSheik ? TAP_TARGET_WIDTH : 0);
-    if (cursorPos.X < BUTTON_LEFT || cursorPos.X > BUTTON_RIGHT) {
-      continue;
-    }
+    if (cursorPos.X < BUTTON_LEFT || cursorPos.X > BUTTON_RIGHT) continue;
 
     // Manage hovered flags
     sheikHovered = isSheik;
@@ -145,9 +131,7 @@ void UpdateSheikSelector(void) {
 
     // Now check for button press to see if we should change characters
     bool aButtonPressed = downInputs & HSD_BUTTON_A;
-    if (!aButtonPressed) {
-      continue;
-    }
+    if (!aButtonPressed) continue;
 
     // A was pressed, change character
     SetSelectedChar(isSheik ? CKIND_SHEIK : CKIND_ZELDA);

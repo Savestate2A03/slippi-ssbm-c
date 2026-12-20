@@ -1,10 +1,9 @@
 #ifndef STOCK_ICON_H
 #define STOCK_ICON_H
 
-#include "../Files.h"
 #include <mex.h>
 
-// How to style code: https://stackoverflow.com/a/50489812/1249024
+#include "../Files.h"
 
 typedef struct StockIcon_State {
   u8 is_visible;
@@ -13,15 +12,15 @@ typedef struct StockIcon_State {
 } StockIcon_State;
 
 typedef struct StockIcon {
-  GOBJ *gobj;
-  JOBJ *root_jobj;
-  JOBJSet *jobj_set;
+  GOBJ* gobj;
+  JOBJ* root_jobj;
+  JOBJSet* jobj_set;
   StockIcon_State state;
 } StockIcon;
 
-StockIcon *StockIcon_Init(GUI_GameSetup *gui);
-void StockIcon_Free(StockIcon *si);
+StockIcon* StockIcon_Init(GUI_GameSetup* gui);
+void StockIcon_Free(StockIcon* si);
 
-void StockIcon_SetIcon(StockIcon *si, u8 charId, u8 charColor);
+void StockIcon_SetIcon(StockIcon* si, u8 charId, u8 charColor);
 
 #endif

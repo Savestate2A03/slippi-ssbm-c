@@ -5,11 +5,13 @@
 
 typedef signed char s8;
 typedef signed short s16;
+typedef signed int s32;
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
 typedef float f32;
+
 #define uint unsigned int
 
 #define PADGET_MASTER 0
@@ -20,25 +22,22 @@ typedef float Mtx[3][4];
 #define true 1
 #define false 0
 
-struct Vec2
-{
-    float X;
-    float Y;
+struct Vec2 {
+  float X;
+  float Y;
 };
 
-struct Vec3
-{
-    float X;
-    float Y;
-    float Z;
+struct Vec3 {
+  float X;
+  float Y;
+  float Z;
 };
 
-struct Vec4
-{
-    float X;
-    float Y;
-    float Z;
-    float W;
+struct Vec4 {
+  float X;
+  float Y;
+  float Z;
+  float W;
 };
 
 #endif

@@ -1,14 +1,13 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
-#include "../Files.h"
 #include <mex.h>
 
-// How to style code: https://stackoverflow.com/a/50489812/1249024
+#include "../Files.h"
 
 typedef enum Button_Material {
-  Button_Material_Ok = 0,
-  Button_Material_Redo = 1,
+  Button_Material_Ok   = 0,
+  Button_Material_Redo = 1
 } Button_Material;
 
 typedef struct Button_State {
@@ -17,17 +16,17 @@ typedef struct Button_State {
 } Button_State;
 
 typedef struct Button {
-  GOBJ *gobj;
-  JOBJ *root_jobj;
-  JOBJSet *jobj_set;
+  GOBJ* gobj;
+  JOBJ* root_jobj;
+  JOBJSet* jobj_set;
   Button_State state;
 } Button;
 
-Button *Button_Init(GUI_GameSetup *gui);
-void Button_Free(Button *btn);
-void Button_SetMaterial(Button *btn, Button_Material matIdx);
-void Button_SetHover(Button *btn, u8 is_hover);
-void Button_SetVisibility(Button *btn, u8 is_visible);
-void Button_SetPos(Button *btn, Vec3 p);
+Button* Button_Init(GUI_GameSetup* gui);
+void Button_Free(Button* btn);
+void Button_SetMaterial(Button* btn, Button_Material matIdx);
+void Button_SetHover(Button* btn, u8 is_hover);
+void Button_SetVisibility(Button* btn, u8 is_visible);
+void Button_SetPos(Button* btn, Vec3 p);
 
 #endif

@@ -4,28 +4,28 @@
 #include <mex.h>
 
 typedef enum ExiSlippi_Command {
-  ExiSlippi_Command_SET_MATCH_SELECTIONS = 0xB5,
-  ExiSlippi_Command_CLEANUP_CONNECTION = 0xBA,
-  ExiSlippi_Command_OVERWRITE_SELECTIONS = 0xBF,
-  ExiSlippi_Command_GP_COMPLETE_STEP = 0xC0,
-  ExiSlippi_Command_GP_FETCH_STEP = 0xC1,
-  ExiSlippi_Command_REPORT_SET_COMPLETE = 0xC2,
-  ExiSlippi_Command_GET_PLAYER_SETTINGS = 0xC3,
-  ExiSlippi_Command_REPORT_MATCH_STATUS = 0xC4,
-  ExiSlippi_Command_GET_RANK = 0xE3,
-  ExiSlippi_Command_FETCH_RANK = 0xE4
+  ExiSlippi_Command_SET_MATCH_SELECTIONS = 0xb5,
+  ExiSlippi_Command_CLEANUP_CONNECTION   = 0xba,
+  ExiSlippi_Command_OVERWRITE_SELECTIONS = 0xbf,
+  ExiSlippi_Command_GP_COMPLETE_STEP     = 0xc0,
+  ExiSlippi_Command_GP_FETCH_STEP        = 0xc1,
+  ExiSlippi_Command_REPORT_SET_COMPLETE  = 0xc2,
+  ExiSlippi_Command_GET_PLAYER_SETTINGS  = 0xc3,
+  ExiSlippi_Command_REPORT_MATCH_STATUS  = 0xc4,
+  ExiSlippi_Command_GET_RANK             = 0xe3,
+  ExiSlippi_Command_FETCH_RANK           = 0xe4
 } ExiSlippi_Command;
 
 typedef enum ExiSlippi_TransferMode {
-  ExiSlippi_TransferMode_READ = 0,
-  ExiSlippi_TransferMode_WRITE = 1,
+  ExiSlippi_TransferMode_READ  = 0,
+  ExiSlippi_TransferMode_WRITE = 1
 } ExiSlippi_TransferMode;
 
 typedef enum ExiSlippi_SelectionOption {
   ExiSlippi_SelectionOption_UNSET,
   ExiSlippi_SelectionOption_MERGE,
-  ExiSlippi_SelectionOption_CLEAR,   // Unsupported
-  ExiSlippi_SelectionOption_RANDOM,  // Supported for stage only
+  ExiSlippi_SelectionOption_CLEAR, // Unsupported
+  ExiSlippi_SelectionOption_RANDOM // Supported for stage only
 } ExiSlippi_SelectionOption;
 
 typedef enum ExiSlippi_MmState {
@@ -34,7 +34,7 @@ typedef enum ExiSlippi_MmState {
   ExiSlippi_MmState_MATCHMAKING,
   ExiSlippi_MmState_OPPONENT_CONNECTING,
   ExiSlippi_MmState_CONNECTION_SUCCESS,
-  ExiSlippi_MmState_ERROR_ENCOUNTERED,
+  ExiSlippi_MmState_ERROR_ENCOUNTERED
 } ExiSlippi_MmState;
 
 // Using pragma pack here will remove any structure padding which is what EXI comms expect
@@ -130,7 +130,7 @@ typedef struct ExiSlippi_ReportCompletion_Query {
 
 typedef struct ExiSlippi_ReportMatchStatus_Query {
   u8 command;
-  u8 statusIdx;  // Maps to a string on Dolphin side
+  u8 statusIdx; // Maps to a string on Dolphin side
 } ExiSlippi_ReportMatchStatus_Query;
 
 typedef struct ExiSlippi_GetPlayerSettings_Query {
@@ -149,8 +149,8 @@ typedef struct ExiSlippi_GetPlayerSettings_Response {
 
 typedef enum RankInfo_FetchStatus {
   RankInfo_FetchStatus_FETCHING = 0,
-  RankInfo_FetchStatus_FETCHED = 1,
-  RankInfo_FetchStatus_ERROR = 2,
+  RankInfo_FetchStatus_FETCHED  = 1,
+  RankInfo_FetchStatus_ERROR    = 2
 } RankInfo_FetchStatus;
 
 typedef struct ExiSlippi_FetchRank_Query {
@@ -176,7 +176,7 @@ typedef struct ExiSlippi_GetRank_Response {
 
 #define EXI_TRANSFER_ALIGNMENT 32
 
-void ExiSlippi_Transfer(void *msg, u32 length, u8 mode);
-ExiSlippi_MatchState_Response *ExiSlippi_LoadMatchState(ExiSlippi_MatchState_Response *msrb);
+void ExiSlippi_Transfer(void* msg, u32 length, u8 mode);
+ExiSlippi_MatchState_Response* ExiSlippi_LoadMatchState(ExiSlippi_MatchState_Response* msrb);
 
 #endif

@@ -3,7 +3,8 @@
 extern const SlippiCSSDataTableRef Slippi_CSSDataRef;
 
 // Both symbols resolve to FG_CreateSubtext. Mode 2 returns a new text object.
-Text* _internal_createSlippiPremadeText(int textId, int useSlippiId, int textType, int gx_link, float x, float y, float z, float scale);
+Text* _internal_createSlippiPremadeText(int textId, int useSlippiId, int textType, int gx_link, float x, float y, float z,
+                                        float scale);
 
 // Modes 0 (plain) and 1 (outlined) return the subtext index.
 int _internal_createSubtext(Text* text, const GXColor* color, int textType, const GXColor* outlineColor, const char* format,
@@ -13,8 +14,10 @@ Text* CreateSlippiPremadeText(int playerIndex, int messageId, int gx_link, float
   return _internal_createSlippiPremadeText(playerIndex, messageId, 2, gx_link, x, y, z, scale);
 }
 
-int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const GXColor* outlineColor, const char* format, float scale, float x, float y, float outlineSize) {
-  return _internal_createSubtext(text, color, includeOutline ? 1 : 0, outlineColor, format, scale, x, y, 0.0f /* unused */, 0.0f /* unused */, outlineSize);
+int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const GXColor* outlineColor, const char* format,
+                  float scale, float x, float y, float outlineSize) {
+  return _internal_createSubtext(text, color, includeOutline ? 1 : 0, outlineColor, format, scale, x, y, 0.0f /* unused */,
+                                 0.0f /* unused */, outlineSize);
 }
 
 /** Functions **/
@@ -22,7 +25,7 @@ int CreateSubtext(Text* text, const GXColor* color, bool includeOutline, const G
  * Gets Slippi CSS Data Table
  * */
 SlippiCSSDataTable* GetSlpCSSDT(void) {
-    return Slippi_CSSDataRef.dt;
+  return Slippi_CSSDataRef.dt;
 }
 
 /**

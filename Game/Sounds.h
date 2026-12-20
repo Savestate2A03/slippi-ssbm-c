@@ -12,10 +12,10 @@ typedef enum CommonSound {
   CommonSound_WARNING,
   CommonSound_SHINE,
   CommonSound_SHINE2,
-  CommonSound_BLOCK_BREAK,
+  CommonSound_BLOCK_BREAK
 } CommonSound;
 
-#define CHAT_SOUND_NEW_MESSAGE 0xB7 // Global Sound ID
+#define CHAT_SOUND_NEW_MESSAGE 0xb7 // Global Sound ID
 #define CHAT_SOUND_BLOCK_MESSAGE CommonSound_ERROR
 #define CHAT_SOUND_OPEN_WINDOW CommonSound_NEXT
 #define CHAT_SOUND_CANCEL_MESSAGE CommonSound_BACK

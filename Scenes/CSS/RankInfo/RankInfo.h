@@ -36,21 +36,22 @@ enum RankVisibility {
 
 // SFX
 typedef enum RankSFX : u16 {
-  RANK_UP_SMALL = 0xAA,
-  RANK_UP_BIG = 0xAB,
-  RANK_DOWN_SMALL = 0xBE,
-  RANK_DOWN_BIG = 0xBF,
-  RATING_INCREASE = 0x69,
-  RATING_DECREASE = 0x19E,
-  TICK_UP_VOL = 150,
-  TICK_DOWN_VOL = 100,
-  TICK_UP = 0xBB,
-  TICK_DOWN = 0xEA,
+  RANK_UP_SMALL   = 0x00aa,
+  RANK_UP_BIG     = 0x00ab,
+  RANK_DOWN_SMALL = 0x00be,
+  RANK_DOWN_BIG   = 0x00bf,
+  RATING_INCREASE = 0x0069,
+  RATING_DECREASE = 0x019e,
+  TICK_UP_VOL     = 0x0096,
+  TICK_DOWN_VOL   = 0x0064,
+  TICK_UP         = 0x00bb,
+  TICK_DOWN       = 0x00ea,
+  FALLBACK_SFX    = 0x00d0
 } RankSFX;
 
 // GX COLORS
 enum GXColors {
-  GXCOLOR_WHITE = 0,
+  GXCOLOR_WHITE,
   GXCOLOR_GRAY,
   GXCOLOR_RED,
   GXCOLOR_YELLOW,
