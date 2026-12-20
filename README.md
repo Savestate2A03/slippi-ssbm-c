@@ -69,3 +69,43 @@ As long as you installed the [C/C++](https://marketplace.visualstudio.com/items?
 formatting the codebase.
 
 Make sure to use this before submitting any pull requests!
+
+## Important Files and Folders
+
+<table>
+   <tr>
+      <th>Path</th>
+      <th>Description</th>
+   </tr>
+   <tr>
+     <td><code>./melee.link</code></td>
+     <td>
+         Table of static offsets to functions and data inside of melee that `MexTK.exe` references when linking build
+         objects. References to these still need to be declared as `extern` in the codebase to use them.<br/>
+         <small>
+            <em>
+               Examples can be found in <code>R13.h</code> and most of the declerations in
+               <code>./m-ex/MexTK/include</code>
+            </em>
+         </small>
+      </td>
+   </tr>
+   <tr>
+      <td><code>./m-ex/**/*</code></td>
+   <td>
+      A trimmed-down version of <a href="https://github.com/akaneia/m-ex">m-ex</a> which provides a lot of the data
+      structures and functions for SSBM that we call from within this codebase. Manually merge in what is needed from
+      the upstream repo if it's currently missing something you need from it.
+   </td>
+   </tr>
+
+<!-- ROW TEMPLATE
+   <tr>
+   <td><code>Path</code></td>
+   <td>
+      Description
+   </td>
+  </tr>
+-->
+
+</table>
