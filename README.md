@@ -12,6 +12,7 @@ projects, visit https://github.com/project-slippi/project-slippi.
 * [Output](#output)
 * [Testing](#testing)
 * [Coding Conventions](#coding-conventions)
+* [Important Files and Folders](#important-files-and-folders)
 
 
 ## Intro
