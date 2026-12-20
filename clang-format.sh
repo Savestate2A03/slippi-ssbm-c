@@ -121,7 +121,7 @@ if [ -d "$EXT_DIR" ]; then
         EXTS_FILTERED=("${EXTS_FILTERED[@]:0:i}" "$EXT_NAME" "${EXTS_FILTERED[@]:i}")
     done
     # find the latest version installed
-    LATEST_CPP_EXT=$(TRIM "${EXTS_FILTERED[0]}")
+    LATEST_CPP_EXT=$(TRIM "${EXTS_FILTERED[0]:-}")
     echo "$(COLORIZE "ms-vscode.cpptools" "CYAN"):"
     if [[ -z "${LATEST_CPP_EXT:-}" ]]; then
         echo "  ...$(COLORIZE "not found" "ERROR")!";

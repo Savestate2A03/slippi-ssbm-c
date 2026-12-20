@@ -295,8 +295,8 @@ static void InitStrikingSteps(void) {
   data->steps[1].selector_count           = 1;
   data->steps[1].display_icons[0]         = CSIcon_Init(gui_assets);
   data->steps[1].desc_tex                 = isFirst
-                                              ? FlatTexture_Texture_SELECT_COLOR_DESC
-                                              : FlatTexture_Texture_WAIT_COLOR_DESC;
+                                              ? FlatTexture_Texture_WAIT_COLOR_DESC
+                                              : FlatTexture_Texture_SELECT_COLOR_DESC;
   data->steps[1].label                    = InitStepLabel(data->steps[1].display_icons[0], isFirst ? labelOppChar : labelYourChar);
   data->steps[1].arrow                    = InitStepArrow(data->steps[1].display_icons[0]);
 

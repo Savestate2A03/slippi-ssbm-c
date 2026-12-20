@@ -107,15 +107,16 @@ static bool IsRankedMode(void) {
 }
 
 static RankTransition GetDisplayRanks(const ExiSlippi_GetRank_Response* resp) {
-  const SlippiRank current = (SlippiRank)resp->rank;
-  if (current < RANK_UNRANKED || current >= RANK_COUNT) {
+  const int current = resp->rank;
+  if (current < 0 || current >= RANK_COUNT) {
     return (RankTransition){RANK_UNRANKED, RANK_UNRANKED};
   }
 
-  const int previous = current - resp->rankChange;
+  const int previous    = current - resp->rankChange;
+  const SlippiRank rank = (SlippiRank)current;
   return (RankTransition){
-      .current  = current,
-      .previous = previous >= 0 && previous < RANK_COUNT ? (SlippiRank)previous : current,
+      .current  = rank,
+      .previous = previous >= 0 && previous < RANK_COUNT ? (SlippiRank)previous : rank,
   };
 }
 
