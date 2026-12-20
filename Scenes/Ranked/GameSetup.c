@@ -145,7 +145,7 @@ void minor_load(GameSetup_SceneData *minor_data) {
   data->text->kerning = 1;
   data->text->align = 1;  // align center
   data->text->use_aspect = 1;
-  data->text->scale = (Vec2){0.01, 0.01};
+  data->text->viewport_scale = (Vec2){0.01, 0.01};
 
   // Load confirm/change buttons
   data->buttons[0] = Button_Init(gui_assets);
@@ -436,7 +436,7 @@ static void InitPlayerInfo(u8 align, float xPos, const char *name, const char *c
   text->kerning = 1;
   text->align = align;
   text->use_aspect = 1;
-  text->scale = (Vec2){0.01, 0.01};
+  text->viewport_scale = (Vec2){0.01, 0.01};
   text->aspect.X *= 2.5;
 
   /* Bugfix: name and code were originally sent in as format strings! */

@@ -77,20 +77,24 @@ if [[ -n "${DEVKITPPC:-}" ]]; then
     REGEX[AS]='^[[:blank:]]*([^[:cntrl:]]*[^[:space:]])'
     REGEX[GCC]='^[[:blank:]]*[^[:space:]]+[[:blank:]]+([^[:cntrl:]]*[^[:space:]])'
     REGEX[LD]='^[[:blank:]]*([^[:cntrl:]]*[^[:space:]])'
+    REGEX[READELF]='^[[:blank:]]*([^[:cntrl:]]*[^[:space:]])'
 
     COMMANDS[AS]="$BIN/$PREFIX-as"
     COMMANDS[GCC]="$BIN/$PREFIX-gcc"
     COMMANDS[LD]="$BIN/$PREFIX-ld"
+    COMMANDS[READELF]="$BIN/$PREFIX-readelf"
 
     NAMES[AS]="assembler"
     NAMES[GCC]="compiler"
     NAMES[LD]="linker"
+    NAMES[READELF]="elf reader"
 
     echo "Checking tools..."
 
     CHECK_TOOL "as"
     CHECK_TOOL "gcc"
     CHECK_TOOL "ld"
+    CHECK_TOOL "readelf"
 
     echo
     echo "[$(COLORIZE "OK" "GREEN")] devkitPro (PPC) is configured and tools are accessible!"
@@ -101,6 +105,7 @@ fi
 
 MEXTK_DIR=m-ex/MexTK
 MEXTK=("$MEXTK_DIR/MexTK.exe")
+FUNCTION_TABLE="$MEXTK_DIR/mnFunction.txt"
 case "$OSTYPE" in
     msys*|cygwin*) ;;
     *)
@@ -160,10 +165,25 @@ BUILD_SCENE() {
         "${COMMANDS[GCC]}" -r "${EXTRA_GCC_FLAGS[@]}" "${OBJECTS[@]}" -o "$ELF"
     fi
 
+    # check native ELF defs against callback list MexTK uses
+    local MISSING
+    MISSING=$(LC_ALL=C "${COMMANDS[READELF]}" --wide --symbols "$ELF" | awk '
+        { sub(/\r$/, "") }
+        FILENAME == "-" {
+            if ($4 == "FUNC" && $5 == "GLOBAL" && $7 ~ /^[0-9]+$/) native[$8] = 1
+            next
+        }
+        NF && !($1 in native) { print $1 }
+    ' - "$FUNCTION_TABLE")
+    if [[ -n $MISSING ]]; then
+        echo "[$(COLORIZE "ERROR" "ERROR")] $SCENE is missing native callbacks (${MISSING//$'\n'/, }). Check definitions!" >&2
+        return 1
+    fi
+
     # differentiate what is this script vs what is mextk
     local LABEL_MEXTK_LINES="s/^/[$(COLORIZE "MexTK" "PINK")] /"
 
-    "${MEXTK[@]}" -ff -i "$ELF" -s mnFunction -t "$MEXTK_DIR/mnFunction.txt" \
+    "${MEXTK[@]}" -ff -i "$ELF" -s mnFunction -t "$FUNCTION_TABLE" \
         -l melee.link -b "$SCENE_DIR" -o "$BUILD_DIR/$SCENE.dat" -q -ow \
         2> >(sed "$LABEL_MEXTK_LINES" >&2) | sed "$LABEL_MEXTK_LINES"
 

@@ -259,7 +259,7 @@ static void InitRankInfoText(SlippiRank rank, float rating, uint matches_played,
   rankText->kerning = 1;
   rankText->align = 0;
   rankText->use_aspect = 1;
-  rankText->scale = (Vec2){0.01, 0.01};
+  rankText->viewport_scale = (Vec2){0.01, 0.01};
   rankText->aspect.X *= 2.5;
 
   // Create rank label text

@@ -94,8 +94,8 @@ Text *CreateChatWindowText(GOBJ *gobj, int groupId) {
     text->kerning = 1;
     text->align = 0;
     text->trans.Z = 0.0f;
-    text->scale.X = 0.1f;
-    text->scale.Y = 0.1f;
+    text->viewport_scale.X = 0.1f;
+    text->viewport_scale.Y = 0.1f;
 
     float x = isWidescreen() ? -452.0f : -300.0f;
     float labelX = x + 15.0f;

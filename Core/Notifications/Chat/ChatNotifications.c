@@ -221,8 +221,8 @@ static Text *CreateChatMessageTextFromSubText(NotificationMessage *msg) {
     text->trans.Z = 5.0f;
 
     float textScale = 0.1;
-    text->scale.X = textScale;
-    text->scale.Y = textScale;
+    text->viewport_scale.X = textScale;
+    text->viewport_scale.Y = textScale;
 
     text->hidden = true; // hide by default
 

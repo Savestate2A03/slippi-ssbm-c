@@ -7,7 +7,7 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wbuiltin-declaration-mismatch"
 
-inline float fabs(float v)
+static inline float fabs(float v)
 {
     if (v < 0)
         return -v;
