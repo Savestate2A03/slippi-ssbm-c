@@ -1,10 +1,12 @@
 {
   "[c]": {
     "editor.rulers": [
-      {
-        "column": 124,
-        "color": "#ff0000aa"
-      }
+      { "column": 124, "color": "#ff000099" }
+    ]
+  },
+  "[markdown]": {
+    "editor.rulers": [
+      { "column": 120, "color": "#00ffff99" }
     ]
   }
 }
